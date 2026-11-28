@@ -5,8 +5,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -17,9 +17,10 @@ import androidx.compose.ui.unit.Density
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.example.weatherapp.R
-import com.example.weatherapp.domain.WeatherFormatter
 import com.example.weatherapp.domain.ForecastSections
+import com.example.weatherapp.domain.WeatherFormatter
 import com.example.weatherapp.domain.buildForecastSections
+import com.example.weatherapp.domain.model.AppLanguage
 import com.example.weatherapp.domain.model.CurrentWeather
 import com.example.weatherapp.domain.model.DailyWeather
 import com.example.weatherapp.domain.model.DataLoadFailure
@@ -28,6 +29,8 @@ import com.example.weatherapp.domain.model.LocationSettings
 import com.example.weatherapp.domain.model.SavedLocation
 import com.example.weatherapp.domain.model.WeatherCondition
 import com.example.weatherapp.domain.model.WeatherSnapshot
+import com.example.weatherapp.testing.setContentInGerman
+import com.example.weatherapp.testing.testContext
 import com.example.weatherapp.ui.components.SecondaryScreenHeader
 import com.example.weatherapp.ui.dashboard.DashboardScreen
 import com.example.weatherapp.ui.theme.WeatherAppTheme
@@ -39,6 +42,7 @@ import org.junit.runner.RunWith
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
+import java.util.Locale
 
 /**
  * Interaction tests for the dashboard: rendered content, the hourly detail sheet, the error
@@ -50,7 +54,7 @@ class DashboardScreenTest {
     @get:Rule
     val composeRule = createComposeRule()
 
-    private val context get() = InstrumentationRegistry.getInstrumentation().targetContext
+    private val context get() = testContext(AppLanguage.GERMAN)
     private val zone: ZoneId = ZoneId.of("Europe/Berlin")
     private val today: LocalDate = LocalDate.of(2026, 11, 22)
     private val fetchedAt: Instant = Instant.parse("2026-11-22T11:00:00Z")
@@ -179,7 +183,7 @@ class DashboardScreenTest {
         onOpenSettings: () -> Unit = {},
         onToggleFavorite: () -> Unit = {},
     ) {
-        composeRule.setContent {
+        composeRule.setContentInGerman {
             WeatherAppTheme {
                 DashboardScreen(
                     state = state,
@@ -199,9 +203,9 @@ class DashboardScreenTest {
 
         // The location name appears exactly once now: inside the current weather card.
         composeRule.onAllNodesWithText(hamburg.name).assertCountEquals(1)
-        composeRule.onNodeWithText(WeatherFormatter.fullDateTime(fetchedAt, zone)).assertExists()
+        composeRule.onNodeWithText(WeatherFormatter.fullDateTime(Locale.GERMAN, fetchedAt, zone)).assertExists()
         composeRule.onNodeWithText(
-            context.getString(R.string.feels_like_value, WeatherFormatter.temperature(3.9)),
+            context.getString(R.string.feels_like_value, WeatherFormatter.temperature(Locale.GERMAN, 3.9)),
         ).assertExists()
         composeRule.onNodeWithText(context.getString(R.string.section_hourly)).assertExists()
         composeRule.onNodeWithText(context.getString(R.string.section_daily)).assertExists()
@@ -266,7 +270,7 @@ class DashboardScreenTest {
         render(stateWith())
 
         // The window begins at the current hour, so the first chip shows 12:00 with its day label.
-        composeRule.onNodeWithText(WeatherFormatter.clockTime(today.atTime(12, 0))).assertIsDisplayed()
+        composeRule.onNodeWithText(WeatherFormatter.clockTime(Locale.GERMAN, today.atTime(12, 0))).assertIsDisplayed()
         composeRule.onNodeWithText(context.getString(R.string.hourly_day_today)).assertIsDisplayed()
     }
 
@@ -274,14 +278,14 @@ class DashboardScreenTest {
     fun tappingAnHourOpensTheDetailSheet() {
         render(stateWith())
 
-        composeRule.onNodeWithText(WeatherFormatter.clockTime(today.atTime(12, 0))).performClick()
+        composeRule.onNodeWithText(WeatherFormatter.clockTime(Locale.GERMAN, today.atTime(12, 0))).performClick()
 
         composeRule.onNodeWithText(context.getString(R.string.hourly_details_title)).assertIsDisplayed()
         // "Windrichtung" only exists in the sheet, while labels like "Luftdruck" are also on the card.
         composeRule.onNodeWithText(context.getString(R.string.detail_wind_direction)).assertIsDisplayed()
         composeRule.onNodeWithText(context.getString(R.string.detail_temperature)).assertIsDisplayed()
         composeRule.onNodeWithText(
-            WeatherFormatter.weekdayAndDate(today) + " · " + WeatherFormatter.clockTime(today.atTime(12, 0)),
+            WeatherFormatter.weekdayAndDate(Locale.GERMAN, today) + " · " + WeatherFormatter.clockTime(Locale.GERMAN, today.atTime(12, 0)),
             substring = true,
         ).assertIsDisplayed()
     }
@@ -292,9 +296,9 @@ class DashboardScreenTest {
 
         composeRule.onNodeWithText(context.getString(R.string.observation_time_unknown)).assertIsDisplayed()
         // No timestamp may be implied by the download time on the card.
-        composeRule.onNodeWithText(WeatherFormatter.fullDateTime(fetchedAt, zone)).assertDoesNotExist()
+        composeRule.onNodeWithText(WeatherFormatter.fullDateTime(Locale.GERMAN, fetchedAt, zone)).assertDoesNotExist()
         // The rest of the dashboard keeps working.
-        composeRule.onNodeWithText(WeatherFormatter.clockTime(today.atTime(12, 0))).assertIsDisplayed()
+        composeRule.onNodeWithText(WeatherFormatter.clockTime(Locale.GERMAN, today.atTime(12, 0))).assertIsDisplayed()
     }
 
     @Test
@@ -323,9 +327,9 @@ class DashboardScreenTest {
         composeRule.onNodeWithText(context.getString(R.string.loading_weather)).assertIsDisplayed()
 
         // No temperature, no "feels like", no forecast section: there is nothing measured yet.
-        composeRule.onNodeWithText(WeatherFormatter.temperature(6.4)).assertDoesNotExist()
+        composeRule.onNodeWithText(WeatherFormatter.temperature(Locale.GERMAN, 6.4)).assertDoesNotExist()
         composeRule
-            .onNodeWithText(context.getString(R.string.feels_like_value, WeatherFormatter.temperature(3.9)))
+            .onNodeWithText(context.getString(R.string.feels_like_value, WeatherFormatter.temperature(Locale.GERMAN, 3.9)))
             .assertDoesNotExist()
         composeRule.onNodeWithText(context.getString(R.string.section_hourly)).assertDoesNotExist()
     }
@@ -445,7 +449,7 @@ class DashboardScreenTest {
     @Test
     fun dashboardTitleIsAtLeastAsLargeAsASecondaryScreenTitle() {
         val secondaryTitle = context.getString(R.string.settings_screen_title)
-        composeRule.setContent {
+        composeRule.setContentInGerman {
             WeatherAppTheme {
                 Box {
                     DashboardScreen(
@@ -502,7 +506,7 @@ class DashboardScreenTest {
     @Test
     fun toolbarStaysUsableWithADoubledFontScale() {
         val density = context.resources.displayMetrics.density
-        composeRule.setContent {
+        composeRule.setContentInGerman {
             CompositionLocalProvider(
                 LocalDensity provides Density(density = density, fontScale = 2.0f),
             ) {
@@ -546,7 +550,7 @@ class DashboardScreenTest {
 
     private fun openDailySheet(daysAfterToday: Int) {
         val date = today.plusDays(daysAfterToday.toLong())
-        composeRule.onNodeWithText(WeatherFormatter.weekdayAndDate(date))
+        composeRule.onNodeWithText(WeatherFormatter.weekdayAndDate(Locale.GERMAN, date))
             .performScrollTo()
             .performClick()
         composeRule.waitForIdle()
@@ -569,7 +573,7 @@ class DashboardScreenTest {
         openDailySheet(1)
 
         composeRule.onNodeWithText(context.getString(R.string.day_details_title)).assertIsDisplayed()
-        composeRule.onNodeWithText(WeatherFormatter.fullWeekdayAndDate(today.plusDays(1)))
+        composeRule.onNodeWithText(WeatherFormatter.fullWeekdayAndDate(Locale.GERMAN, today.plusDays(1)))
             .assertIsDisplayed()
         listOf(
             R.string.day_period_morning,
@@ -591,7 +595,7 @@ class DashboardScreenTest {
     @Test
     fun changingTheLocationClosesThePreviousLocationsForecastSheet() {
         val state = mutableStateOf(stateWith())
-        composeRule.setContent {
+        composeRule.setContentInGerman {
             WeatherAppTheme {
                 DashboardScreen(state.value, {}, {}, {}, {}, {})
             }
@@ -610,9 +614,9 @@ class DashboardScreenTest {
 
         openDailySheet(2)
 
-        composeRule.onNodeWithText(WeatherFormatter.fullWeekdayAndDate(today.plusDays(2)))
+        composeRule.onNodeWithText(WeatherFormatter.fullWeekdayAndDate(Locale.GERMAN, today.plusDays(2)))
             .assertIsDisplayed()
-        composeRule.onNodeWithText(WeatherFormatter.fullWeekdayAndDate(today.plusDays(1)))
+        composeRule.onNodeWithText(WeatherFormatter.fullWeekdayAndDate(Locale.GERMAN, today.plusDays(1)))
             .assertDoesNotExist()
     }
 
@@ -643,7 +647,7 @@ class DashboardScreenTest {
 
         composeRule.onNodeWithText(context.getString(R.string.day_details_title)).assertDoesNotExist()
         composeRule.onNodeWithText(context.getString(R.string.section_hourly)).assertExists()
-        composeRule.onNodeWithText(WeatherFormatter.clockTime(today.atTime(12, 0))).assertIsDisplayed()
+        composeRule.onNodeWithText(WeatherFormatter.clockTime(Locale.GERMAN, today.atTime(12, 0))).assertIsDisplayed()
     }
 
     @Test
@@ -667,7 +671,7 @@ class DashboardScreenTest {
     fun hourlySheetStillWorksNextToTheDailySheet() {
         render(stateWith())
 
-        composeRule.onNodeWithText(WeatherFormatter.clockTime(today.atTime(12, 0))).performClick()
+        composeRule.onNodeWithText(WeatherFormatter.clockTime(Locale.GERMAN, today.atTime(12, 0))).performClick()
         composeRule.waitForIdle()
         composeRule.onNodeWithText(context.getString(R.string.hourly_details_title)).assertIsDisplayed()
         composeRule.onNodeWithText(context.getString(R.string.day_details_title)).assertDoesNotExist()

@@ -13,6 +13,7 @@ import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
+import java.util.Locale
 
 /**
  * The four day periods of the daily detail sheet: their absolute boundaries in the time zone of
@@ -143,7 +144,7 @@ class DayPeriodForecastTest {
 
         assertEquals(
             listOf("22:00", "23:00", "00:00", "01:00", "02:00", "03:00", "04:00", "05:00"),
-            inNight.map { WeatherFormatter.clockTime(it.instant, berlin) },
+            inNight.map { WeatherFormatter.clockTime(Locale.GERMAN, it.instant, berlin) },
         )
         assertEquals(
             "six of the eight hours are already Tuesday",
@@ -286,10 +287,10 @@ class DayPeriodForecastTest {
 
         assertEquals(7.4, morning.minTemperatureCelsius!!, 0.001)
         assertEquals(7.4, morning.maxTemperatureCelsius!!, 0.001)
-        assertEquals("7/7\u00A0\u00B0C", WeatherFormatter.temperatureRange(7.4, 7.4))
-        assertEquals("7/12\u00A0\u00B0C", WeatherFormatter.temperatureRange(7.4, 11.6))
-        assertEquals("\u2013", WeatherFormatter.temperatureRange(null, null))
-        assertEquals("7\u00A0\u00B0C", WeatherFormatter.temperatureRange(null, 7.4))
+        assertEquals("7/7\u00A0\u00B0C", WeatherFormatter.temperatureRange(Locale.GERMAN, 7.4, 7.4))
+        assertEquals("7/12\u00A0\u00B0C", WeatherFormatter.temperatureRange(Locale.GERMAN, 7.4, 11.6))
+        assertEquals("\u2013", WeatherFormatter.temperatureRange(Locale.GERMAN, null, null))
+        assertEquals("7\u00A0\u00B0C", WeatherFormatter.temperatureRange(Locale.GERMAN, null, 7.4))
     }
 
     @Test
@@ -402,7 +403,7 @@ class DayPeriodForecastTest {
 
         val night = period(periods(pointsOf(window), nightOf), DayPeriod.NIGHT)
         val clockTimes = (0 until 9L).map {
-            WeatherFormatter.clockTime(window.start.plus(Duration.ofHours(it)), berlin)
+            WeatherFormatter.clockTime(Locale.GERMAN, window.start.plus(Duration.ofHours(it)), berlin)
         }
 
         assertEquals(9, night.availableHourCount)

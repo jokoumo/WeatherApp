@@ -79,11 +79,27 @@ Avoid excessive abstraction, unnecessary interfaces, and overengineering.
 
 ## 5. Language Conventions
 
+The application speaks exactly two languages: German and English.
+
 - Write all source code, identifiers, and code comments in English.
 - Write technical documentation in English.
-- Use German for all user-visible application text.
-- Store user-visible strings in Android resources where practical.
-- Use German date and number formatting in the application.
+- Keep user-visible text in Android resources, never as a literal in Kotlin. The default `values/`
+  folder is **English**; German lives in `values-de/`, so an unsupported system language falls back
+  to English.
+- Add every new text to **both** folders in the same change and keep the key sets identical; use a
+  plural resource or explicit plural logic where the two languages differ in form.
+- The application name stays "WetterPlus" in both languages.
+- The language the user picked is stored in the app (`app_language`) and mirrored to the Android
+  per-app language setting. Do not derive it from the system locale after the first start, and do
+  not overwrite a choice the user made in the system settings - reconcile it.
+- Format dates, numbers and clock times with the `Locale` of the selected language, passed as an
+  argument (see `domain/WeatherFormatter`). Never change a global default locale. Take the
+  12/24-hour clock shape from the device setting - the app folds that setting into the locale.
+- Apply a language with `AppLanguageScope` only, never per screen. Content Android draws in a window
+  of its own (bottom sheets, dialogs) does not inherit that context: re-enter the language there
+  (`AppWindowLanguageScope`) or read its strings on the screen and pass the finished text.
+- Localize content descriptions, and prefer a spoken sentence over a compact symbol pair in
+  accessibility text.
 - Support location-specific time zones.
 
 ## 6. External APIs and Data Integrity

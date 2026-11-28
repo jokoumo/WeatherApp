@@ -1,8 +1,8 @@
 package com.example.weatherapp.ui
 
 import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
-import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -10,19 +10,24 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.platform.app.InstrumentationRegistry
 import com.example.weatherapp.R
 import com.example.weatherapp.data.remote.ForecastMapper
 import com.example.weatherapp.data.repository.LocationRepository
 import com.example.weatherapp.data.repository.WeatherRepository
+import com.example.weatherapp.domain.model.AppLanguage
 import com.example.weatherapp.domain.model.LocationSettings
 import com.example.weatherapp.domain.model.SavedLocation
 import com.example.weatherapp.testing.EmptyGeocodingApi
+import com.example.weatherapp.testing.FixedSystemLocaleSync
+import com.example.weatherapp.testing.InMemoryLanguageStore
 import com.example.weatherapp.testing.InMemorySettingsStore
 import com.example.weatherapp.testing.InMemoryThemeStore
 import com.example.weatherapp.testing.NoForecastCache
 import com.example.weatherapp.testing.OfflineForecastApi
+import com.example.weatherapp.testing.setContentInGerman
+import com.example.weatherapp.testing.testContext
 import com.example.weatherapp.ui.settings.AppearanceViewModel
+import com.example.weatherapp.ui.settings.LanguageViewModel
 import com.example.weatherapp.ui.theme.WeatherAppTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -43,7 +48,7 @@ class WeatherRootNavigationTest {
     @get:Rule
     val composeRule = createComposeRule()
 
-    private val context get() = InstrumentationRegistry.getInstrumentation().targetContext
+    private val context get() = testContext(AppLanguage.GERMAN)
 
     private val hamburg = SavedLocation(
         id = "2911298",
@@ -68,6 +73,7 @@ class WeatherRootNavigationTest {
     private lateinit var settingsStore: InMemorySettingsStore
     private lateinit var mainViewModel: MainViewModel
     private lateinit var appearanceViewModel: AppearanceViewModel
+    private lateinit var languageViewModel: LanguageViewModel
     private var systemBack: (() -> Unit)? = null
 
     @Before
@@ -85,14 +91,25 @@ class WeatherRootNavigationTest {
             weatherRepository = WeatherRepository(forecastApi, NoForecastCache(), ForecastMapper()),
         )
         appearanceViewModel = AppearanceViewModel(InMemoryThemeStore())
+        languageViewModel = LanguageViewModel(
+            languageStore = InMemoryLanguageStore(AppLanguage.GERMAN),
+            systemLocaleSync = FixedSystemLocaleSync(
+                storedInSystem = AppLanguage.GERMAN,
+                processLanguage = AppLanguage.GERMAN,
+            ),
+        )
     }
 
     private fun renderRoot() {
-        composeRule.setContent {
+        composeRule.setContentInGerman {
             val dispatcher = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
             systemBack = { dispatcher?.onBackPressed() }
             WeatherAppTheme {
-                WeatherRoot(viewModel = mainViewModel, appearanceViewModel = appearanceViewModel)
+                WeatherRoot(
+                    viewModel = mainViewModel,
+                    appearanceViewModel = appearanceViewModel,
+                    languageViewModel = languageViewModel,
+                )
             }
         }
         composeRule.waitForIdle()

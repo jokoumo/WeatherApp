@@ -7,8 +7,10 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.platform.app.InstrumentationRegistry
 import com.example.weatherapp.R
+import com.example.weatherapp.domain.model.AppLanguage
+import com.example.weatherapp.testing.setContentInGerman
+import com.example.weatherapp.testing.testContext
 import com.example.weatherapp.ui.theme.WeatherAppTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -27,10 +29,10 @@ class PrivacyScreenTest {
     @get:Rule
     val composeRule = createComposeRule()
 
-    private val context get() = InstrumentationRegistry.getInstrumentation().targetContext
+    private val context get() = testContext(AppLanguage.GERMAN)
 
     private fun renderPrivacy(onBack: () -> Unit = {}, darkTheme: Boolean = false) {
-        composeRule.setContent {
+        composeRule.setContentInGerman {
             WeatherAppTheme(darkTheme = darkTheme) {
                 PrivacyScreen(onBack = onBack)
             }

@@ -24,12 +24,13 @@ import com.example.weatherapp.widget.presentation.WidgetTile
 import com.example.weatherapp.widget.presentation.WidgetWeatherSymbol
 import com.example.weatherapp.widget.presentation.buildCurrentWidgetContent
 import com.example.weatherapp.widget.presentation.widgetString
+import java.util.Locale
 
 class CurrentWeatherWidget : GlanceWeatherWidget() {
 
     @Composable
-    override fun WeatherContent(data: WidgetData?, sizeClass: WidgetSizeClass) {
-        val content = buildCurrentWidgetContent(data, sizeClass)
+    override fun WeatherContent(locale: Locale, data: WidgetData?, sizeClass: WidgetSizeClass) {
+        val content = buildCurrentWidgetContent(locale, data, sizeClass)
         Column(modifier = GlanceModifier.fillMaxSize()) {
             WidgetHeader(
                 locationName = content.locationName,

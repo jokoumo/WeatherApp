@@ -7,15 +7,16 @@ import com.example.weatherapp.domain.model.WeatherCondition
 import com.example.weatherapp.domain.model.WeatherSnapshot
 import com.example.weatherapp.testing.hamburg
 import com.example.weatherapp.widget.WidgetData
-import java.time.Instant
-import java.time.LocalDate
-import java.time.ZoneId
-import java.time.temporal.ChronoUnit
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+import java.time.temporal.ChronoUnit
+import java.util.Locale
 
 /**
  * Which information tiles the current weather widget shows, in which order, and where a value comes
@@ -139,7 +140,7 @@ class CurrentWidgetContentTest {
 
     @Test
     fun `a widget without a location says so instead of naming a place`() {
-        val content = buildCurrentWidgetContent(null, WidgetSizeClass.EXPANDED)
+        val content = buildCurrentWidgetContent(Locale.GERMAN, null, WidgetSizeClass.EXPANDED)
 
         assertEquals(WidgetState.NO_LOCATION, content.state)
         assertEquals("", content.locationName)
@@ -162,15 +163,15 @@ class CurrentWidgetContentTest {
             now = now,
         )
 
-        assertEquals(WidgetState.NO_DATA, buildCurrentWidgetContent(noSnapshot, WidgetSizeClass.EXPANDED).state)
-        assertEquals(WidgetState.NO_DATA, buildCurrentWidgetContent(emptySnapshot, WidgetSizeClass.EXPANDED).state)
+        assertEquals(WidgetState.NO_DATA, buildCurrentWidgetContent(Locale.GERMAN, noSnapshot, WidgetSizeClass.EXPANDED).state)
+        assertEquals(WidgetState.NO_DATA, buildCurrentWidgetContent(Locale.GERMAN, emptySnapshot, WidgetSizeClass.EXPANDED).state)
         // The place is still named, because the widget belongs to it even with nothing to show.
-        assertEquals(hamburg.name, buildCurrentWidgetContent(noSnapshot, WidgetSizeClass.EXPANDED).locationName)
+        assertEquals(hamburg.name, buildCurrentWidgetContent(Locale.GERMAN, noSnapshot, WidgetSizeClass.EXPANDED).locationName)
     }
 
     @Test
     fun `the age of the response is shown from the fetch time`() {
-        val content = buildCurrentWidgetContent(data(), WidgetSizeClass.EXPANDED)
+        val content = buildCurrentWidgetContent(Locale.GERMAN, data(), WidgetSizeClass.EXPANDED)
 
         assertEquals("vor 12 Minuten", content.updatedAgo)
     }
@@ -191,7 +192,7 @@ class CurrentWidgetContentTest {
             now = fetchedAtEpoch,
         )
 
-        assertEquals("gerade eben", buildCurrentWidgetContent(fresh, WidgetSizeClass.EXPANDED).updatedAgo)
+        assertEquals("gerade eben", buildCurrentWidgetContent(Locale.GERMAN, fresh, WidgetSizeClass.EXPANDED).updatedAgo)
     }
 
     // endregion
@@ -200,7 +201,7 @@ class CurrentWidgetContentTest {
 
     @Test
     fun `the expanded layout shows four prioritized metrics`() {
-        val content = buildCurrentWidgetContent(data(), WidgetSizeClass.EXPANDED)
+        val content = buildCurrentWidgetContent(Locale.GERMAN, data(), WidgetSizeClass.EXPANDED)
 
         assertEquals(
             listOf(WidgetMetric.HUMIDITY, WidgetMetric.WIND, WidgetMetric.TODAY_RANGE, WidgetMetric.PRECIPITATION_PROBABILITY),
@@ -210,7 +211,7 @@ class CurrentWidgetContentTest {
 
     @Test
     fun `the compact layout prioritizes humidity and wind`() {
-        val content = buildCurrentWidgetContent(data(), WidgetSizeClass.COMPACT)
+        val content = buildCurrentWidgetContent(Locale.GERMAN, data(), WidgetSizeClass.COMPACT)
 
         assertEquals(listOf(WidgetMetric.HUMIDITY, WidgetMetric.WIND), metrics(content))
         assertEquals("80$nb%", content.tiles.first().value)
@@ -223,7 +224,7 @@ class CurrentWidgetContentTest {
             hourly = emptyList(),
             daily = emptyList(),
         )
-        val content = buildCurrentWidgetContent(sparse, WidgetSizeClass.EXPANDED)
+        val content = buildCurrentWidgetContent(Locale.GERMAN, sparse, WidgetSizeClass.EXPANDED)
 
         assertEquals(
             listOf(
@@ -246,7 +247,7 @@ class CurrentWidgetContentTest {
     fun `the precipitation probability is the value of the current hour, not the daily maximum`() {
         // The current hour (10:00-11:00) reports 20 %, the rest of the day 70 % and the daily row 90 %.
         val hours = (6..23).map { hour(it, probability = if (it == 10) 20 else 70) }
-        val content = buildCurrentWidgetContent(
+        val content = buildCurrentWidgetContent(Locale.GERMAN, 
             data(hourly = hours, daily = listOf(daily(LocalDate.of(2026, 12, 3), 2.0, 9.0, probability = 90))),
             WidgetSizeClass.EXPANDED,
         )
@@ -259,7 +260,7 @@ class CurrentWidgetContentTest {
     fun `an hour that does not cover the moment is never used as the current one`() {
         // The series jumps from 09:00 to 11:00, so at 10:30 no interval contains the moment.
         val hours = listOf(hour(9, probability = 40), hour(11, probability = 80))
-        val content = buildCurrentWidgetContent(
+        val content = buildCurrentWidgetContent(Locale.GERMAN, 
             data(hourly = hours, daily = emptyList()),
             WidgetSizeClass.EXPANDED,
         )
@@ -269,7 +270,7 @@ class CurrentWidgetContentTest {
 
     @Test
     fun `the range of today is the daily pair of the location, not a re-aggregation`() {
-        val content = buildCurrentWidgetContent(data(), WidgetSizeClass.EXPANDED)
+        val content = buildCurrentWidgetContent(Locale.GERMAN, data(), WidgetSizeClass.EXPANDED)
         val tile = content.tiles.first { it.metric == WidgetMetric.TODAY_RANGE }
 
         assertEquals("2/9$nb\u00B0C", tile.value)
@@ -278,7 +279,7 @@ class CurrentWidgetContentTest {
     @Test
     fun `the range falls back to the hours of the day when no daily row exists`() {
         val hours = (6..23).map { hour(it, temperature = 6.0 + it) }
-        val content = buildCurrentWidgetContent(
+        val content = buildCurrentWidgetContent(Locale.GERMAN, 
             data(hourly = hours, daily = emptyList()),
             WidgetSizeClass.EXPANDED,
         )
@@ -307,14 +308,14 @@ class CurrentWidgetContentTest {
             ),
             now = now,
         )
-        val content = buildCurrentWidgetContent(tokyoData, WidgetSizeClass.EXPANDED)
+        val content = buildCurrentWidgetContent(Locale.GERMAN, tokyoData, WidgetSizeClass.EXPANDED)
 
         assertEquals("11/18$nb\u00B0C", content.tiles.first { it.metric == WidgetMetric.TODAY_RANGE }.value)
     }
 
     @Test
     fun `feels like stays null when the response never reported an apparent temperature`() {
-        val content = buildCurrentWidgetContent(
+        val content = buildCurrentWidgetContent(Locale.GERMAN, 
             data(current = current(apparent = null)),
             WidgetSizeClass.EXPANDED,
         )
@@ -324,11 +325,11 @@ class CurrentWidgetContentTest {
 
     @Test
     fun `the condition label and the icon follow the current condition including its intensity`() {
-        val drizzle = buildCurrentWidgetContent(
+        val drizzle = buildCurrentWidgetContent(Locale.GERMAN, 
             data(current = current(condition = WeatherCondition.LIGHT_DRIZZLE)),
             WidgetSizeClass.EXPANDED,
         )
-        val clear = buildCurrentWidgetContent(
+        val clear = buildCurrentWidgetContent(Locale.GERMAN, 
             data(current = current(condition = WeatherCondition.CLEAR_DAY)),
             WidgetSizeClass.EXPANDED,
         )

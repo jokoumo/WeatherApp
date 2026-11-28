@@ -6,14 +6,15 @@ import com.example.weatherapp.R
 import com.example.weatherapp.domain.WeatherFormatter
 import com.example.weatherapp.domain.model.HourlyWeather
 import com.example.weatherapp.domain.model.PrecipitationStyle
-import com.example.weatherapp.domain.model.WindWarning
 import com.example.weatherapp.domain.model.WeatherSnapshot
+import com.example.weatherapp.domain.model.WindWarning
 import com.example.weatherapp.domain.sortedDistinctHours
 import com.example.weatherapp.ui.weather.shortDescriptionRes
 import com.example.weatherapp.ui.weather.weatherIconRes
 import com.example.weatherapp.widget.WidgetData
 import java.time.Duration
 import java.time.Instant
+import java.util.Locale
 
 /** Available metrics, in display priority. */
 enum class WidgetMetric {
@@ -64,9 +65,12 @@ fun tileCountFor(sizeClass: WidgetSizeClass): Int = when (sizeClass) {
 /**
  * Builds the current weather content of [data] for one [sizeClass].
  *
- * The first available metrics in display priority fit the selected layout.
+ * The first available metrics in display priority fit the selected layout. [locale] is the language
+ * of the widget: a widget shows translated labels and translated numbers, and both have to come from
+ * the same language, so the caller hands it in instead of leaving it to the machine.
  */
 fun buildCurrentWidgetContent(
+    locale: Locale,
     data: WidgetData?,
     sizeClass: WidgetSizeClass,
 ): CurrentWidgetContent {
@@ -79,25 +83,25 @@ fun buildCurrentWidgetContent(
         return CurrentWidgetContent(
             state = if (data.awaitingFirstForecast) WidgetState.LOADING else WidgetState.NO_DATA,
             locationName = location.name,
-            updatedAgo = data.updatedAgoOrNull(),
+            updatedAgo = data.updatedAgoOrNull(locale),
         )
     }
 
     val condition = current?.condition
     val style = current?.precipitationStyle ?: PrecipitationStyle.NONE
-    val available = availableTiles(snapshot, data.now)
+    val available = availableTiles(snapshot, data.now, locale)
 
     return CurrentWidgetContent(
         state = WidgetState.READY,
         locationName = location.name,
-        temperature = WeatherFormatter.temperature(current?.temperatureCelsius),
+        temperature = WeatherFormatter.temperature(locale, current?.temperatureCelsius),
         conditionLabelRes = shortDescriptionRes(condition, style),
         iconRes = weatherIconRes(condition, style),
         windWarning = current?.windWarning ?: WindWarning.NONE,
         feelsLike = current?.apparentTemperatureCelsius?.let {
-            WeatherFormatter.temperature(it)
+            WeatherFormatter.temperature(locale, it)
         },
-        updatedAgo = data.updatedAgoOrNull(),
+        updatedAgo = data.updatedAgoOrNull(locale),
         tiles = available.sortedBy { it.metric.ordinal }.take(tileCountFor(sizeClass)),
     )
 }
@@ -112,6 +116,7 @@ fun buildCurrentWidgetContent(
 private fun availableTiles(
     snapshot: WeatherSnapshot,
     referenceInstant: Instant,
+    locale: Locale,
 ): List<WidgetMetricTile> {
     val current = snapshot.current
     val hours = sortedDistinctHours(snapshot.hourly)
@@ -131,48 +136,48 @@ private fun availableTiles(
         tiles += WidgetMetricTile(
             metric = WidgetMetric.TODAY_RANGE,
             labelRes = R.string.widget_tile_today_range,
-            value = WeatherFormatter.temperatureRange(todayMin, todayMax),
+            value = WeatherFormatter.temperatureRange(locale, todayMin, todayMax),
         )
     }
     current?.relativeHumidityPercent?.let {
-        tiles += WidgetMetricTile(WidgetMetric.HUMIDITY, R.string.widget_tile_humidity, WeatherFormatter.percent(it))
+        tiles += WidgetMetricTile(WidgetMetric.HUMIDITY, R.string.widget_tile_humidity, WeatherFormatter.percent(locale, it))
     }
     currentHour(hours, referenceInstant)?.precipitationProbabilityPercent?.let {
         tiles += WidgetMetricTile(
             metric = WidgetMetric.PRECIPITATION_PROBABILITY,
             labelRes = R.string.widget_tile_precipitation_probability,
-            value = WeatherFormatter.percent(it),
+            value = WeatherFormatter.percent(locale, it),
         )
     }
     current?.precipitationMillimetres?.let {
         tiles += WidgetMetricTile(
             WidgetMetric.PRECIPITATION,
             R.string.detail_precipitation,
-            WeatherFormatter.millimetres(it),
+            WeatherFormatter.millimetres(locale, it),
         )
     }
     current?.windSpeedKilometresPerHour?.let {
-        tiles += WidgetMetricTile(WidgetMetric.WIND, R.string.detail_wind, WeatherFormatter.windSpeed(it))
+        tiles += WidgetMetricTile(WidgetMetric.WIND, R.string.detail_wind, WeatherFormatter.windSpeed(locale, it))
     }
     current?.windGustsKilometresPerHour?.let {
         tiles += WidgetMetricTile(
             WidgetMetric.WIND_GUSTS,
             R.string.detail_wind_gusts,
-            WeatherFormatter.windSpeed(it),
+            WeatherFormatter.windSpeed(locale, it),
         )
     }
     current?.pressureHectopascal?.let {
-        tiles += WidgetMetricTile(WidgetMetric.PRESSURE, R.string.detail_pressure, WeatherFormatter.pressure(it))
+        tiles += WidgetMetricTile(WidgetMetric.PRESSURE, R.string.detail_pressure, WeatherFormatter.pressure(locale, it))
     }
     current?.cloudCoverPercent?.let {
-        tiles += WidgetMetricTile(WidgetMetric.CLOUD_COVER, R.string.detail_cloud_cover, WeatherFormatter.percent(it))
+        tiles += WidgetMetricTile(WidgetMetric.CLOUD_COVER, R.string.detail_cloud_cover, WeatherFormatter.percent(locale, it))
     }
     current?.windDirectionDegrees?.let { degrees ->
-        WeatherFormatter.windDirectionLabel(degrees)?.let {
+        WeatherFormatter.windDirectionLabel(locale, degrees)?.let {
             tiles += WidgetMetricTile(
                 WidgetMetric.WIND_DIRECTION,
                 R.string.detail_wind_direction,
-                WeatherFormatter.windDirection(degrees),
+                WeatherFormatter.windDirection(locale, degrees),
             )
         }
     }

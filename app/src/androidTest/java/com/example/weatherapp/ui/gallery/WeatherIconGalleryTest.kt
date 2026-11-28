@@ -5,9 +5,11 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.platform.app.InstrumentationRegistry
 import com.example.weatherapp.R
+import com.example.weatherapp.domain.model.AppLanguage
 import com.example.weatherapp.domain.model.WeatherCondition
+import com.example.weatherapp.testing.setContentInGerman
+import com.example.weatherapp.testing.testContext
 import com.example.weatherapp.ui.theme.WeatherAppTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -25,7 +27,7 @@ class WeatherIconGalleryTest {
     @get:Rule
     val composeRule = createComposeRule()
 
-    private val context get() = InstrumentationRegistry.getInstrumentation().targetContext
+    private val context get() = testContext(AppLanguage.GERMAN)
 
     @Test
     fun galleryCoversEveryWeatherCondition() {
@@ -38,7 +40,7 @@ class WeatherIconGalleryTest {
 
     @Test
     fun galleryRendersEverySymbolAtEveryComparisonSize() {
-        composeRule.setContent { WeatherAppTheme { WeatherIconGallery() } }
+        composeRule.setContentInGerman { WeatherAppTheme { WeatherIconGallery() } }
         composeRule.onNodeWithText("Wettersymbole").assertIsDisplayed()
         composeRule.onNodeWithText("Helle Karte").assertIsDisplayed()
         val symbols = composeRule

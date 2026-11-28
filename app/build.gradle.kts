@@ -17,8 +17,8 @@ android {
         targetSdk = 37
         // Semantic version: MAJOR.MINOR.PATCH. versionCode only ever increases, so an APK built
         // here always updates an installation that was signed with the same key.
-        versionCode = 7
-        versionName = "1.2.2"
+        versionCode = 8
+        versionName = "1.3.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -37,6 +37,13 @@ android {
     }
     buildFeatures {
         compose = true
+    }
+    // Both languages are always part of the APK: the app chooses the language itself and applies it
+    // at runtime, so an app bundle must not split the language resources away.
+    bundle {
+        language {
+            enableSplit = false
+        }
     }
     testOptions {
         unitTests {

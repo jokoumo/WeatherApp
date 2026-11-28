@@ -1,8 +1,8 @@
 package com.example.weatherapp.ui
 
 import android.view.KeyEvent
-import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -16,20 +16,27 @@ import com.example.weatherapp.data.remote.ForecastMapper
 import com.example.weatherapp.data.repository.LocationRepository
 import com.example.weatherapp.data.repository.WeatherRepository
 import com.example.weatherapp.domain.WeatherFormatter
+import com.example.weatherapp.domain.model.AppLanguage
 import com.example.weatherapp.domain.model.LocationSettings
 import com.example.weatherapp.domain.model.SavedLocation
 import com.example.weatherapp.testing.EmptyGeocodingApi
 import com.example.weatherapp.testing.FakeForecastApi
+import com.example.weatherapp.testing.FixedSystemLocaleSync
+import com.example.weatherapp.testing.InMemoryLanguageStore
 import com.example.weatherapp.testing.InMemorySettingsStore
 import com.example.weatherapp.testing.InMemoryThemeStore
 import com.example.weatherapp.testing.NoForecastCache
+import com.example.weatherapp.testing.setContentInGerman
+import com.example.weatherapp.testing.testContext
 import com.example.weatherapp.ui.settings.AppearanceViewModel
+import com.example.weatherapp.ui.settings.LanguageViewModel
 import com.example.weatherapp.ui.theme.WeatherAppTheme
 import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.util.Locale
 
 /**
  * The daily detail sheet driven through the real root composable and a real [MainViewModel].
@@ -45,7 +52,7 @@ class DayForecastSheetNavigationTest {
     @get:Rule
     val composeRule = createComposeRule()
 
-    private val context get() = InstrumentationRegistry.getInstrumentation().targetContext
+    private val context get() = testContext(AppLanguage.GERMAN)
 
     private val hamburg = SavedLocation(
         id = "2911298",
@@ -60,6 +67,7 @@ class DayForecastSheetNavigationTest {
     private lateinit var forecastApi: FakeForecastApi
     private lateinit var mainViewModel: MainViewModel
     private lateinit var appearanceViewModel: AppearanceViewModel
+    private lateinit var languageViewModel: LanguageViewModel
 
     @Before
     fun setUp() {
@@ -74,14 +82,22 @@ class DayForecastSheetNavigationTest {
             weatherRepository = WeatherRepository(forecastApi, NoForecastCache(), ForecastMapper()),
         )
         appearanceViewModel = AppearanceViewModel(InMemoryThemeStore())
+        languageViewModel = LanguageViewModel(
+            languageStore = InMemoryLanguageStore(AppLanguage.GERMAN),
+            systemLocaleSync = FixedSystemLocaleSync(
+                storedInSystem = AppLanguage.GERMAN,
+                processLanguage = AppLanguage.GERMAN,
+            ),
+        )
     }
 
     private fun renderRoot() {
-        composeRule.setContent {
+        composeRule.setContentInGerman {
             WeatherAppTheme {
                 WeatherRoot(
                     viewModel = mainViewModel,
                     appearanceViewModel = appearanceViewModel,
+                    languageViewModel = languageViewModel,
                 )
             }
         }
@@ -96,7 +112,7 @@ class DayForecastSheetNavigationTest {
         ?: error("the dashboard has no current date")
 
     private fun openDailySheet(date: java.time.LocalDate) {
-        composeRule.onNodeWithText(WeatherFormatter.weekdayAndDate(date))
+        composeRule.onNodeWithText(WeatherFormatter.weekdayAndDate(Locale.GERMAN, date))
             .performScrollTo()
             .performClick()
         composeRule.waitForIdle()
@@ -115,14 +131,14 @@ class DayForecastSheetNavigationTest {
 
         openDailySheet(today.plusDays(1))
         composeRule.onNodeWithText(context.getString(R.string.day_details_title)).assertIsDisplayed()
-        composeRule.onNodeWithText(WeatherFormatter.fullWeekdayAndDate(today.plusDays(1)))
+        composeRule.onNodeWithText(WeatherFormatter.fullWeekdayAndDate(Locale.GERMAN, today.plusDays(1)))
             .assertIsDisplayed()
         closeSheet()
 
         openDailySheet(today.plusDays(2))
-        composeRule.onNodeWithText(WeatherFormatter.fullWeekdayAndDate(today.plusDays(2)))
+        composeRule.onNodeWithText(WeatherFormatter.fullWeekdayAndDate(Locale.GERMAN, today.plusDays(2)))
             .assertIsDisplayed()
-        composeRule.onNodeWithText(WeatherFormatter.fullWeekdayAndDate(today.plusDays(1)))
+        composeRule.onNodeWithText(WeatherFormatter.fullWeekdayAndDate(Locale.GERMAN, today.plusDays(1)))
             .assertDoesNotExist()
         closeSheet()
 

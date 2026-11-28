@@ -12,6 +12,7 @@ import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
+import java.util.Locale
 
 /**
  * Rolling hourly window, day bucketing and cache freshness for the dashboard. Every case works
@@ -99,7 +100,7 @@ class ForecastSectionsTest {
     )
 
     private fun clockTimes(entries: List<HourlyWindowEntry>, zone: ZoneId): List<String> =
-        entries.map { WeatherFormatter.clockTime(it.hour.instant.atZone(zone).toLocalDateTime()) }
+        entries.map { WeatherFormatter.clockTime(Locale.GERMAN, it.hour.instant.atZone(zone).toLocalDateTime()) }
 
     // region rolling window
 
@@ -115,10 +116,10 @@ class ForecastSectionsTest {
         assertEquals(
             listOf("13:00", "23:00", "00:00", "12:00"),
             listOf(
-                WeatherFormatter.clockTime(window.first().hour.localDateTime),
-                WeatherFormatter.clockTime(window[10].hour.localDateTime),
-                WeatherFormatter.clockTime(window[11].hour.localDateTime),
-                WeatherFormatter.clockTime(window.last().hour.localDateTime),
+                WeatherFormatter.clockTime(Locale.GERMAN, window.first().hour.localDateTime),
+                WeatherFormatter.clockTime(Locale.GERMAN, window[10].hour.localDateTime),
+                WeatherFormatter.clockTime(Locale.GERMAN, window[11].hour.localDateTime),
+                WeatherFormatter.clockTime(Locale.GERMAN, window.last().hour.localDateTime),
             ),
         )
     }
@@ -141,8 +142,8 @@ class ForecastSectionsTest {
         assertEquals(24, window.size)
         assertEquals(Instant.parse("2026-11-22T22:00:00Z"), window.first().hour.instant)
         assertEquals(Instant.parse("2026-11-23T21:00:00Z"), window.last().hour.instant)
-        assertEquals("23:00", WeatherFormatter.clockTime(window.first().hour.localDateTime))
-        assertEquals("22:00", WeatherFormatter.clockTime(window.last().hour.localDateTime))
+        assertEquals("23:00", WeatherFormatter.clockTime(Locale.GERMAN, window.first().hour.localDateTime))
+        assertEquals("22:00", WeatherFormatter.clockTime(Locale.GERMAN, window.last().hour.localDateTime))
     }
 
     @Test
@@ -156,9 +157,9 @@ class ForecastSectionsTest {
         assertEquals(Instant.parse("2026-11-22T22:00:00Z"), window.last().hour.instant)
         assertEquals(
             "00:00",
-            WeatherFormatter.clockTime(window.first().hour.localDateTime),
+            WeatherFormatter.clockTime(Locale.GERMAN, window.first().hour.localDateTime),
         )
-        assertEquals("23:00", WeatherFormatter.clockTime(window.last().hour.localDateTime))
+        assertEquals("23:00", WeatherFormatter.clockTime(Locale.GERMAN, window.last().hour.localDateTime))
         assertTrue(window.all { it.hour.localDate == LocalDate.of(2026, 11, 22) })
     }
 
@@ -300,8 +301,8 @@ class ForecastSectionsTest {
         assertEquals(
             listOf("23:00", "00:00"),
             listOf(
-                WeatherFormatter.clockTime(window.first().hour.localDateTime),
-                WeatherFormatter.clockTime(firstTomorrow.hour.localDateTime),
+                WeatherFormatter.clockTime(Locale.GERMAN, window.first().hour.localDateTime),
+                WeatherFormatter.clockTime(Locale.GERMAN, firstTomorrow.hour.localDateTime),
             ),
         )
     }
@@ -320,8 +321,8 @@ class ForecastSectionsTest {
         val now = Instant.parse("2026-11-22T22:45:00Z") // Sunday 23:45 local
         val window = sectionsFor(berlin, LocalDate.of(2026, 11, 22), now).hourlyEntries
 
-        assertEquals("So.", WeatherFormatter.weekday(window.first().hour.localDate))
-        assertEquals("Mo.", WeatherFormatter.weekday(window.last().hour.localDate))
+        assertEquals("So.", WeatherFormatter.weekday(Locale.GERMAN, window.first().hour.localDate))
+        assertEquals("Mo.", WeatherFormatter.weekday(Locale.GERMAN, window.last().hour.localDate))
     }
 
     // endregion

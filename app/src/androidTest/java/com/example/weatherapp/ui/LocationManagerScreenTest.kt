@@ -29,14 +29,16 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.test.espresso.Espresso
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.platform.app.InstrumentationRegistry
 import com.example.weatherapp.R
 import com.example.weatherapp.data.local.SettingsStore
 import com.example.weatherapp.data.remote.OpenMeteoGeocodingApi
 import com.example.weatherapp.data.remote.dto.GeocodingResponseDto
 import com.example.weatherapp.data.repository.LocationRepository
+import com.example.weatherapp.domain.model.AppLanguage
 import com.example.weatherapp.domain.model.LocationSettings
 import com.example.weatherapp.domain.model.SavedLocation
+import com.example.weatherapp.testing.setContentInGerman
+import com.example.weatherapp.testing.testContext
 import com.example.weatherapp.ui.locations.LocationManagerScreen
 import com.example.weatherapp.ui.theme.WeatherAppTheme
 import kotlinx.coroutines.flow.Flow
@@ -65,7 +67,7 @@ class LocationManagerScreenTest {
     @get:Rule
     val composeRule = createComposeRule()
 
-    private val context get() = InstrumentationRegistry.getInstrumentation().targetContext
+    private val context get() = testContext(AppLanguage.GERMAN)
 
     private val hamburg = SavedLocation(
         id = "2911298",
@@ -136,7 +138,7 @@ class LocationManagerScreenTest {
         message: UserMessage? = null,
     ): Harness {
         val harness = Harness()
-        composeRule.setContent {
+        composeRule.setContentInGerman {
             WeatherAppTheme {
                 var query by remember { mutableStateOf("") }
                 var favorites by remember { mutableStateOf(initialFavorites) }
@@ -837,7 +839,7 @@ class LocationManagerScreenTest {
     }
 
     private fun renderManagerBackedBy(repository: LocationRepository, initial: LocationSettings) {
-        composeRule.setContent {
+        composeRule.setContentInGerman {
             WeatherAppTheme {
                 val settings by repository.settings.collectAsStateWithLifecycle(
                     lifecycle = LocalLifecycleOwner.current.lifecycle,

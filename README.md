@@ -11,7 +11,10 @@ The application is named **WetterPlus** everywhere the user sees it — launcher
 application info and the dashboard toolbar — while the application ID and package name stay
 `com.example.weatherapp`, so an installed build updates in place instead of installing beside it.
 
-All user-visible text is German; source code, comments and this documentation are English.
+WetterPlus speaks two languages: **Deutsch** and **English**. The language is decided on the first
+start, can be switched at any time on its own settings page, and covers every text, every date and
+number format and every widget - see [Language](#language). Source code, comments and this documentation
+are English.
 
 ## Feature summary
 
@@ -24,9 +27,10 @@ All user-visible text is German; source code, comments and this documentation ar
 | Locations | Three roles, three sections, always in this order: **Hauptstandort** (house icon), **Favoriten** (filled star) and **Verlauf** (outlined star) — the places that were only looked at. Managed on a dedicated full screen instead of a bottom sheet: the title and the search field stay fixed at the top, the location list scrolls on its own, and search results appear in a floating dropdown directly under the search field, overlaying the list without moving it. The screen is entered and left through the **back arrow in its header** ("← Orte verwalten"), like every other secondary screen; the system back button first closes the suggestions. **Looking at a place never saves it**: tapping a row — a suggestion, a favourite or a history entry — shows that location on the dashboard right away and leaves the screen. Saving is an explicit decision made with a star, either on the current weather card or on a history row. Un-saving a favourite moves the place into the history instead of forgetting it, and saving a history entry takes it out of the history, so a place is never in both lists at the same time. The history is sorted most recent first, holds at most `LocationSettings.MAX_RECENT_LOCATIONS` (30) entries without duplicates and drops only its least recently used entry when it is full; a single entry can be removed, and **Alle löschen** clears the whole section behind a confirmation dialog. Favourites and the home location are never affected by it. Home is a single protected slot: promoting a favourite or a history entry to home swaps the two entries, the previous home moving into the favourites at exactly the position the new home had, and the new home becomes the displayed location; no saved place is ever dropped and none appears twice. In the list the home row carries no star, no delete icon and no menu — the role can only be moved to another place, never removed — while on the card its star is always filled and only states that this place is always saved. Reordering stays limited to favourites. Duplicate places are rejected (same id or same rounded coordinates) and reported without leaving the screen. The last displayed location is restored on the next start. |
 | Refresh | Pull-to-refresh, toolbar refresh button (both bypass the cache), automatic refresh when the app returns to the foreground, and a silent background refresh when the cached response belongs to a previous calendar day in the location's time zone. The hourly window itself advances every hour without any network request. |
 | Offline | The last response per location is cached; with no network the cached data is shown instead of an empty screen. |
-| Appearance | Material 3, rounded cards, condition-dependent gradient header, custom vector weather icons, German date/number formatting, 24-hour time. The theme is a user choice on its own screen: **Systemeinstellung / Hell / Dunkel**, applied immediately, stored, and restored on the next start (see [Appearance and theme](#appearance-and-theme)). |
-| Navigation | One hierarchy for every secondary screen: dashboard → location management, dashboard → settings → appearance, dashboard → settings → privacy, dashboard → settings → information → licence detail. Each secondary screen carries a back arrow in its header, the system back button follows the same path, and the dashboard keeps its state (scroll position, loaded forecast) while a secondary screen is open. |
-| Settings and information | A settings screen with three entries in this order ("Darstellung", "Datenschutz", "Infos"), the appearance page described above, and an information page with the installed version and build number, the weather services behind the data with their links, and the licences of the data and of the shipped libraries — readable offline, with the full licence text opening in the browser. |
+| Appearance | Material 3, rounded cards, condition-dependent gradient header, custom vector weather icons, date and number formatting in the language the app speaks, 12- or 24-hour clock. The theme is a user choice on its own screen: **Systemeinstellung / Hell / Dunkel**, applied immediately, stored, and restored on the next start (see [Appearance and theme](#appearance-and-theme)). |
+| Language | Exactly two languages, **Deutsch** and **English**, chosen on a dedicated page (settings - language) and named in their own language whatever the app currently speaks. On the very first start the **primary** system language decides: German only for a `de*` device, English everywhere else, including a device that only lists German as a second language. The decision is stored once and never derived from the system again; switching takes effect immediately for the whole app - screens, dates, numbers, condition texts, all three widgets - without a restart, without losing the place in the settings and without a weather request (see [Language](#language)). |
+| Navigation | One hierarchy for every secondary screen: dashboard → location management, dashboard → settings → appearance, dashboard → settings → language, dashboard → settings → privacy, dashboard → settings → information → licence detail. Each secondary screen carries a back arrow in its header, the system back button follows the same path, and the dashboard keeps its state (scroll position, loaded forecast) while a secondary screen is open. |
+| Settings and information | A settings screen with four entries in this order ("Darstellung", "Sprache", "Datenschutz", "Infos" in German, "Appearance", "Language", "Privacy", "About" in English), the appearance page described above, and an information page with the installed version and build number, the weather services behind the data with their links, and the licences of the data and of the shipped libraries — readable offline, with the full licence text opening in the browser. |
 | Privacy and backup | A dedicated **Datenschutz** screen (settings → privacy) describing what the app stores, what it sends to the weather service and how backups are handled, with a link to the weather service's own terms and privacy notice. Home location, favourites, ordering, selected location and appearance are eligible for the Android backup; the forecast cache and its database side files are excluded because they can be fetched again (see [Privacy, local storage and backup](#privacy-local-storage-and-backup)). |
 | Launcher icon | A custom adaptive icon (warm sun with a soft cloud over it on a deep blue field) with a monochrome layer for themed icons; no template artwork and no bitmaps, so it renders from the same vector on every density. |
 | Home-screen widgets | Three Glance widgets — **Aktuelles Wetter** (current conditions plus two or four information tiles), **Tagesverlauf** (four rolling day periods) and **3-Tage-Vorschau** (heute / morgen / übermorgen). Every instance is configured separately with **Hauptstandort**, **Aktueller Ort** or **Fester Ort**, the layouts adapt to the width the launcher offers, light and dark follow the system, and a tap opens the app at the widget's location. Updates come from one shared WorkManager schedule and the app's own cache policy — no extra permission, no foreground service, no second API (see [Home-screen widgets](#home-screen-widgets)). |
@@ -42,7 +46,7 @@ No API key is required. Only these two HTTPS endpoints are used:
 - Geocoding: `https://geocoding-api.open-meteo.com/v1/search`.
 
 WMO weather codes are mapped to a domain enum (`WeatherCondition`) which drives both the
-German description and the vector drawable. Day/night variants are resolved with the API's
+condition description - in the language the app speaks - and the vector drawable. Day/night variants are resolved with the API's
 `is_day` flag. Unknown codes fall back to `UNKNOWN` — values are never invented; missing
 values render as an en dash.
 
@@ -50,8 +54,8 @@ values render as an en dash.
 
 The dashboard, daily cards, period details, extended forecast and widgets use
 `WeatherFormatter.temperatureRange` for minimum and maximum pairs, for example
-`-12/-10 °C`. The pair shares one Celsius unit and preserves German number formatting
-and the existing rounding. Two reported values that round to the same number still form
+`-12/-10 °C`. The pair shares one Celsius unit and preserves the number formatting of the
+current language and the existing rounding. Two reported values that round to the same number still form
 a pair. A single reported value is shown on its own, and two missing values show an en dash.
 Clock and date ranges keep their own separators.
 
@@ -315,17 +319,19 @@ MVVM with unidirectional state flow. A small manual container (`di/AppContainer`
 
 ```
 Composable screens (WeatherRoot + AppBackStack: DashboardScreen, LocationManagerScreen,
-                     SettingsScreen, AppearanceScreen, AboutScreen, LicenceDetailScreen,
-                     PrivacyScreen, LocationSetupScreen)
+                     SettingsScreen, AppearanceScreen, LanguageScreen, AboutScreen,
+                     LicenceDetailScreen, PrivacyScreen, LocationSetupScreen)
         ▲  MainUiState (StateFlow)                      ▼ user events
    ui/MainViewModel  ── combines settings + weather flows, owns refresh scheduling
    ui/settings/AppearanceViewModel ── theme mode state, applies and stores the choice
+   ui/settings/LanguageViewModel ── application language: initialized once, applied, stored
         ▲                                                    ▼
    domain/  WeatherFormatter, ForecastSections, CachePolicy, WeatherCondition, model/*
         ▲
    data/repository/  WeatherRepository (cache-first, network refresh),
    data/local/       LocationRepository (DataStore settings)
-        ▲            ForecastCache (Room), SettingsStore (DataStore)
+        ▲            ForecastCache (Room), SettingsStore / ThemeStore /
+        ▲            LanguageStore (DataStore)
    data/remote/  Retrofit + OkHttp + kotlinx.serialization, ForecastMapper (DTO → domain)
 ```
 
@@ -400,6 +406,13 @@ Key decisions:
 - **Concurrency.** One load job per selection in the ViewModel, cancelled and restarted on
   location changes; a `isStillSelected()` guard prevents a late response from overwriting a
   newer selection. Request and persistence work runs on `Dispatchers.IO`.
+- **Two languages, one source of truth.** `domain/model/AppLanguage` is a closed enum of German
+  and English. The stored value in `data/local/LanguageStore` is the authority;
+  `data/local/SystemLocaleSync` mirrors it into the framework's per-app language setting and is
+  written only when the effective language changes, so there is no write loop between the two.
+  Texts reach the user through the resource qualifier of that language, formatted values through
+  its `Locale`: every formatter takes the locale as its first argument, so nothing depends on a
+  process-wide default (see [Language](#language)).
 - **Theme.** Static Material 3 palettes (no dynamic colour) so the gradient headers keep a
   guaranteed contrast ratio on every device. Card and sheet containers use explicit surface
   colours because the M3 elevation tint would otherwise tint the surfaces. Which palette is used
@@ -407,7 +420,7 @@ Key decisions:
   [Appearance and theme](#appearance-and-theme).
 - **Navigation without a navigation library.** `ui/navigation/AppBackStack` is a small immutable
   list of destinations held in `rememberSaveable` with its own `Saver`; a single `BackHandler`
-  feeds the system back button into it. That is enough for a five-screen hierarchy, avoids a new
+  feeds the system back button into it. That is enough for a hierarchy of eight screens, avoids a new
   dependency, and keeps the whole path restorable after rotation or a theme switch.
 - **AGP 9.5.2 with built-in Kotlin.** The Kotlin plugin is not applied; the embedded Kotlin
   2.2.10 stdlib is force-pinned in `build.gradle.kts`, and dependency versions must stay
@@ -423,6 +436,7 @@ Dashboard (toolbar: WetterPlus · Aktualisieren · Orte · Einstellungen)
 ├── Orte verwalten
 └── Einstellungen
     ├── Darstellung
+    ├── Sprache
     ├── Datenschutz
     └── Infos
         └── Lizenzdetail (for one licence entry)
@@ -482,6 +496,112 @@ decodes to `SYSTEM` rather than failing.
   app pins a scheme that differs from the system setting.
 - The theme changes nothing else: it never touches the saved locations and never reloads the
   weather (asserted by `AppearanceViewModelTest`).
+
+## Language
+
+`domain/model/AppLanguage` is the whole language model: `GERMAN` (tag `de`, `Locale.GERMAN`) and
+`ENGLISH` (tag `en`, `Locale.ENGLISH`). There is no third option and no free-form locale anywhere
+in the application - a language is a *choice*, not an open-ended value.
+
+**Where the texts live.** The default `values/` folder is **English**, and `values-de/` holds the
+German texts. That order is deliberate: a device with an unsupported language falls back to the
+default folder and therefore reads English, which is exactly what a French or Japanese device is
+supposed to do. Kotlin contains no user-visible sentence at all. Wording that is decided in code -
+relative update times, day-period durations, compass directions, the "yesterday" form - lives in
+`domain/WeatherFormatter`, which keys it by language because a JVM unit test has no resources; the
+plural forms those words need are chosen there too, since the number they belong to is already a
+value in code. Everything else is a resource id.
+
+**One source of truth.** The stored value under the key `app_language` (`data/local/LanguageStore`,
+same DataStore file as the locations and the theme, own key) is the authority. Android's per-app
+language setting is a **mirror**, handled by `data/local/SystemLocaleSync` through
+`android.app.LocaleManager.setApplicationLocales`; it is written when the effective language
+changes and never while merely reading it, and the implementation returns early when the framework
+already holds that tag. That is what keeps the two from chasing each other in a write loop.
+`res/xml/locales_config.xml` (`localeConfig` in the manifest) tells the system which languages the
+app can speak, so the language entry in the Android app settings offers Deutsch and English too.
+
+**Initialization happens once.** On a first start - and only then - the **primary** preferred
+language of the device decides: a `de`, `de-DE`, `de-AT` or `de-CH` device starts in German,
+everything else in English, including a device that lists German only as its second language. The
+result is stored, so the rule never runs again; a later change of the system language does not move
+the app. An installation updated from 1.2.2 is a first start *for this key only*: the language is
+initialized and every other preference, the locations, the appearance, the cache and the widget
+configurations stay untouched. A value that is damaged or names an unknown language reads as "no
+choice yet" and answers with the same rule instead of crashing. A choice made deliberately in the
+Android app settings while the app was closed is **reconciled** into the app on the next start - it
+is stored and applied, not silently overwritten by the older stored value.
+
+**The first frame is already in the right language.** `AppContainer` creates
+`ui/settings/LanguageViewModel` while the application starts, and the model's initial value comes
+from the configuration of the running process, which Android resolved through the stored per-app
+language before the app ran any code. The stored value is confirmed a moment later; if the two ever
+disagree, the difference is applied as an ordinary state change. Nothing reads DataStore on the
+main thread, and no AppCompat activity is needed for per-app language support (minSdk is 33).
+
+**How a screen gets its language.** `MainActivity` wraps its content in
+`ui/localization/AppLanguageScope`, which provides a `Context` built with
+`createConfigurationContext` for the selected language (so every `stringResource` resolves in it)
+and the same language as `LocalAppLocale` for the composables that format values. The same `Locale`
+is then passed to every formatter call: `WeatherFormatter` takes the locale as the **first**
+argument of every function, the widget content builders take it the same way. There is no global
+mutable locale, and `Locale.getDefault()` is never used for user-visible output, so one screen can
+never be formatted in a language another screen is speaking.
+
+**What changes with the language.**
+
+| Value | German | English |
+| --- | --- | --- |
+| Long date | Samstag, 28. November | Saturday, November 28 |
+| Short date | 28.11.2026 | Nov 28, 2026 |
+| Clock | 14:30 | 2:30 PM |
+| Precipitation | 0,5 mm | 0.5 mm |
+| Pressure | 1.013 hPa | 1,013 hPa |
+| Wind direction | O | E |
+| Update age | vor 5 Minuten | 5 minutes ago |
+| Min/max on screen | 7/15 °C | 7/15 °C |
+
+The clock follows the **device**: when the system states a clock - the "Use 24-hour format" toggle -
+the app folds that statement into the locale it formats with (the CLDR hour-cycle keyword, written
+`hu` in a language tag), so a phone set to 12-hour mode reads 2:30 PM in German as well as in English,
+while a device that states nothing falls back to the convention of the language (the shapes in the
+table above). `adb shell settings put system time_12_24 12` and `24` on an emulator, and the app
+follows both. The shapes themselves stay stated as patterns, so a device, a unit test and a build
+server produce the same string. Numbers follow the language's own grouping and decimal separator, and
+the English forms are the application's single English style: the language is English without an
+imposed region, so no regional English convention is forced on another. Missing values stay the en
+dash in both languages, the temperature pair keeps its single slash format, and the night period stays
+attached to the day it starts on regardless of language.
+
+**Switching is immediate and local.** The language page is a destination below settings
+("Darstellung", "Sprache", "Datenschutz", "Infos"). Choosing an option applies it to the running
+app right away - the page itself, every other screen, the dates and numbers and the condition texts
+change while the user stays where they are - and stores it afterwards; a failing write keeps the
+language for the session and says so on the page. No activity restart, no delay, no reload of the
+weather. The two options are named **Deutsch** and **English** in both resource folders, because a
+list that offered "German/Deutsch" depending on the current language is no help to someone who
+cannot read the language the app is currently speaking.
+
+**A window of its own speaks the language of the screen that opened it.** A bottom sheet and a dialog
+are not drawn on their screen: Android gives them a window, and with it a context that knows nothing
+about the language chosen for the app. Left alone, the day sheet would say "Day details" in a German
+app. The language therefore also travels as a *value* (`LocalAppLanguage`), which survives into the
+new window: the two sheets re-enter the language inside their content (`AppWindowLanguageScope`), and
+the confirmation dialog reads its words on the screen and hands the finished strings to its window.
+The instrumented test `LocalizedScopeTest` keeps both patterns honest.
+
+**Widgets follow without a request.** Each Glance provider reads the stored language before it
+composes and wraps its content in a localized `LocalContext`, passing the `Locale` to its content
+builder; the launcher only draws the resulting views. A language change therefore redraws every
+existing widget through `WidgetRefreshCoordinator.redrawFromCache()`: same app widget ids, same
+configured locations, same cached forecast, and no call to the weather service. The framework's
+`ACTION_LOCALE_CHANGED` broadcast triggers the same cache-only redraw, and the widget picker
+previews carry their own per-language samples ("Nov 28" in English, "28.11." in German).
+
+**Accessibility.** Content descriptions are resources, so they are translated with the rest. The
+min/max pair keeps its compact `7/15 °C` on screen but is announced as a sentence - "Temperatur:
+Minimum 7 Grad Celsius, Maximum 15 Grad Celsius" / "Temperature: minimum 7 degrees Celsius, maximum
+15 degrees Celsius" - because a slash carries no meaning when it is spoken.
 
 ## Home-screen widgets
 
@@ -610,8 +730,8 @@ move it into the history, like a search result. Activity recreation resumes the 
 
 ## Versioning
 
-`app/build.gradle.kts` carries the version: `versionName = "1.2.2"` in `MAJOR.MINOR.PATCH` form
-and a positive `versionCode` that only ever increases (currently 7, because the first published
+`app/build.gradle.kts` carries the version: `versionName = "1.3.0"` in `MAJOR.MINOR.PATCH` form
+and a positive `versionCode` that only ever increases (currently 8, because the first published
 build of this repository was 1). The About screen does not repeat those numbers: it reads
 `PackageInfo.versionName` and `longVersionCode` from the installed package, so the displayed
 values cannot drift away from the build that is actually running.
@@ -628,6 +748,7 @@ compatible, PATCH for fixes, and `versionCode` increases by one per published bu
 | 1.2.0 | 5 | Three home-screen widgets: **Aktuelles Wetter** with up to nine information tiles, **Tagesverlauf** with four rolling day periods, and **3-Tage-Vorschau**. Every instance is configured on its own (home location, current location or a pinned place), they share one WorkManager schedule and the existing cache, and a pinned place keeps its cached forecast even after it left favourites and history. The widget configuration lives in its own DataStore file and is included in the Android backup. |
 | 1.2.1 | 6 | First placement loads cached weather and refreshes the correct instance. Configuration validates locations and keeps actions visible. All three widgets have two-cell layouts and launcher previews. |
 | 1.2.2 | 7 | Slash-separated temperature ranges, recoverable location and widget configuration saves, forecast and cache validation, stable appearance changes and safer widget navigation. |
+| 1.3.0 | 8 | Two languages: **Deutsch** and **English**, with a "Sprache" page between appearance and privacy. The primary system language decides on the first start, the choice is stored, and switching is immediate for every screen, every date and number format, every condition text and all three widgets - the widgets redraw from the existing cache, so no forecast is requested because of a language change. English is now the default resource language and German lives in `values-de/`; the app also mirrors its language into the system's per-app language setting. Locations, favourites, history, appearance, cache and widget configurations are untouched by the update. |
 
 ## Reliability audit for 1.2.2
 
@@ -894,6 +1015,17 @@ The debug APK is written to `app/build/outputs/apk/debug/app-debug.apk`.
   complete 96-hour series yielding 6/6/4/8 hours for the four periods while the rolling 24-hour
   subset yields nothing for the day after tomorrow, and `ForecastSections.allHours` carrying all 72
   hours of the response while the strip shows 24).
+- **Language** (`AppLanguageTest`, 7 tests, and `LanguageViewModelTest`, 13 tests): the detection
+  table - `de`, `de-DE`, `de-AT`, `de-CH`, `de-LI`, `de-LU` and `de-BE` answer German, sixteen other
+  tags answer English, and so do `null` and the empty locale; the stored-value table - `de-Latn-DE`
+  and `de_DE` read as German while a blank, `deutsch`, `d`, `fr`, `-`, `_` or `12` read as "no
+  choice yet". For the model: a first start follows the **primary** system language, an installation
+  updated from 1.2.2 initializes the key exactly once, a stored choice outranks the system setting
+  and is never rewritten, a choice made deliberately in the Android app settings is picked up and
+  stored, a damaged value falls back instead of crashing, a selection is applied and mirrored to the
+  framework before its write finishes, both languages survive a restart, a failed write keeps the
+  language and raises the persistence warning that a later successful write clears, and a selection
+  made while initialization is still running is not overwritten by it.
 - **Theme, navigation, information content and backup configuration** (35 tests):
   `ThemeModeTest` (8) — the default is `SYSTEM`, every stored name round-trips, an unknown, blank
   or malformed value falls back to `SYSTEM`, matching is trimmed and case-insensitive, the stored
@@ -1125,6 +1257,22 @@ fallback, retry, and refreshes arriving after reconfiguration or deletion
 (`WidgetDataProviderTest`). `WidgetConfigurationViewModelTest` checks reactive location
 validation, search on first use, configuration persistence before scheduling, and cancellation.
 Instrumented UI tests also verify that actions remain visible while results scroll.
+
+- **Both languages on a device** (`LocalizedResourcesTest` 7, `LocalizedFormattingTest` 3,
+  `LocalizedScopeTest` 2, `LanguageScreenTest` 10 and `LanguageSwitchTest` 6 tests): every string
+  resource and every string array of the app is read in German *and* in English and compared with its
+  counterpart, so a key missing in one folder, a blank text or an untranslated duplicate fails the
+  run - with a short allowlist of texts that are identical by design (the app name, the licence names,
+  and "Deutsch"/"English" themselves); the widget picker samples really do differ per language
+  ("28.11." / "Nov 28", "65 % · 1,2 mm" / "65 % · 1.2 mm"); the device answers with its own locale
+  data for "Samstag, 28. November" / "Saturday, November 28", "0,5 mm" / "0.5 mm" and "O" / "E",
+  and the clock shape follows the 12/24-hour clock that device is set to, checked in all three states
+  of the system setting (`time_12_24` = `24`, `12`, unset); a bottom sheet and a dialog below the
+  language scope speak the language of their screen; the settings page shows the four rows in the
+  required order and the language page its two radio options in both languages; and switching from
+  German to English while sitting on that page changes the page, the stored value, the mirror in the
+  framework and the dashboard dates immediately, redraws the widgets from the cache and leaves the
+  number of weather requests at zero.
 
 ## Manual verification performed
 
@@ -1721,6 +1869,33 @@ phone emulator with the Pixel launcher at the default font and display scale —
 launcher, no large accessibility scale. The **time between configuring a widget and its first correct draw**
 was observed on that launcher (minutes, and immediately after an app update) but never measured as a bound;
 what is guaranteed by the code is a composition within the 30-minute periodic interval.
+
+**Language on a real device (1.3.0).** The same emulator, driven through `adb` (`input tap`,
+`uiautomator dump`, `run-as`, `cmd locale`) with the app installed from the debug APK:
+
+- Fresh install on an **en-US** device: the stored value becomes `app_language = en` and the empty
+  setup screen speaks English ("Set up location").
+- Home location set from a live search ("Hamburg"), then settings in the required order
+  **Appearance · Language · Privacy · About**, then the language page: "Choose language", the intro,
+  **Deutsch** and **English** with their summaries, and a "Back" arrow at the top left.
+- Choosing **Deutsch**: same process id before and after (`pidof`) - no restart - and the page stays
+  open, now reading "Sprache auswählen" / "Zurück". The stored key becomes `de` while `home_location`,
+  `favourite_locations`, `recent_locations` and `selected_location_id` are untouched in the same file.
+- German formats on screen with live data: "Samstag, 28. November 2026, 21:45", "Heute min/max:
+  -1/1 °C", "1.032 hPa", wind direction "SO", "Zuletzt aktualisiert: gerade eben", and spoken
+  accessibility text "Heute: Minimum -1 Grad Celsius, Maximum 1 Grad Celsius" / "Wettersymbol".
+- The mirror is visible to the system: `cmd locale get-app-locales com.example.weatherapp` answers
+  `[de]` after the switch and `[en]`/`[de]` after the corresponding later changes.
+- A choice made **outside** the app is respected: `cmd locale set-app-locales … --locales en-US`
+  makes the next start English, and the app leaves the system's own spelling `en-US` alone instead of
+  rewriting it (only a real change of language is mirrored).
+- The device clock is honoured: with `settings put system time_12_24` set to `24`, `12`, and unset,
+  the app shows 14:30, 2:30 PM and the language's own convention respectively, in both languages
+  (covered by `LocalizedFormattingTest.clockTimesFollowTheClockTheDeviceIsSetTo`).
+- **Not** exercised on a device: the three widgets being placed on the launcher and redrawn after a
+  language change (no shell route to place a widget), and an upgrade install from a 1.2.2 APK - both
+  are covered by automated tests instead (`redrawFromCache` is asserted through the language
+  callback in `LanguageViewModelTest`, the missing-key initialisation through `LanguageStore`).
 
 ## Known limitations
 

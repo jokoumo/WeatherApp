@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    The two languages WetterPlus can be used in, declared for Android's per-app language support.
+
+    This file is what makes the languages show up in the system's own language screen for the
+    application and what lets the framework accept an app-specific locale at all: a locale outside
+    this list is not a language the app can be put into. The subtags are the same ones the strings
+    folders use - `de` for values-de, while English is the default folder - and they are the same
+    values the application language preference stores.
+-->
+<locale-config xmlns:android="http://schemas.android.com/apk/res/android">
+    <locale android:name="de" />
+    <locale android:name="en" />
+</locale-config>
