@@ -228,21 +228,27 @@ fun LocationManagerScreen(
     }
 
     if (confirmClearHistory) {
+        // The dialog gets a window of its own, so its words are read here - on the screen that
+        // opened it, in that screen's language - and only handed to the window afterwards.
+        val title = stringResource(R.string.dialog_clear_history_title)
+        val message = stringResource(R.string.dialog_clear_history_message)
+        val deleteLabel = stringResource(R.string.action_delete)
+        val cancelLabel = stringResource(R.string.action_cancel)
         AlertDialog(
             onDismissRequest = { confirmClearHistory = false },
-            title = { Text(stringResource(R.string.dialog_clear_history_title)) },
-            text = { Text(stringResource(R.string.dialog_clear_history_message)) },
+            title = { Text(title) },
+            text = { Text(message) },
             confirmButton = {
                 TextButton(onClick = {
                     confirmClearHistory = false
                     onClearRecent()
                 }) {
-                    Text(stringResource(R.string.action_delete))
+                    Text(deleteLabel)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { confirmClearHistory = false }) {
-                    Text(stringResource(R.string.action_cancel))
+                    Text(cancelLabel)
                 }
             },
         )

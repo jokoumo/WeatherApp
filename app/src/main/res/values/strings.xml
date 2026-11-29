@@ -1,310 +1,334 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+    English is the default language of WetterPlus: this folder is what every device whose language
+    the app does not offer falls back to. German texts live in values-de/, and the two folders hold
+    exactly the same keys.
+-->
 <resources>
     <string name="app_name">WetterPlus</string>
 
     <!-- Dashboard sections -->
-    <string name="section_hourly">Nächsten 24 Stunden</string>
-    <string name="hourly_day_today">Heute</string>
-    <string name="section_daily">Nächsten zwei Tage</string>
-    <string name="section_extended">Ausblick</string>
-    <string name="extended_hint">Folgende Werte zeigen nur eine Tendenz.</string>
-    <string name="tomorrow">Morgen</string>
-    <string name="day_after_tomorrow">Übermorgen</string>
+    <string name="section_hourly">Next 24 hours</string>
+    <string name="hourly_day_today">Today</string>
+    <string name="section_daily">Next two days</string>
+    <string name="section_extended">Outlook</string>
+    <string name="extended_hint">The values below only show a trend.</string>
+    <string name="tomorrow">Tomorrow</string>
+    <string name="day_after_tomorrow">Day after tomorrow</string>
 
     <!-- Weather details -->
-    <string name="detail_feels_like">Gefühlt</string>
-    <string name="detail_humidity">Luftfeuchtigkeit</string>
-    <string name="detail_precipitation">Niederschlag</string>
-    <string name="detail_precipitation_probability">Regenwahrscheinlichkeit</string>
+    <string name="detail_feels_like">Feels like</string>
+    <string name="detail_humidity">Humidity</string>
+    <string name="detail_precipitation">Precipitation</string>
+    <string name="detail_precipitation_probability">Chance of precipitation</string>
     <string name="detail_wind">Wind</string>
-    <string name="detail_wind_direction">Windrichtung</string>
-    <string name="detail_wind_gusts">Windböen</string>
-    <string name="detail_cloud_cover">Bewölkung</string>
-    <string name="detail_pressure">Luftdruck</string>
-    <string name="detail_sunshine">Sonnenschein</string>
-    <string name="detail_day_length">Tageslänge</string>
-    <string name="detail_temperature">Temperatur</string>
-    <string name="feels_like_value">Gefühlt %1$s</string>
-    <string name="min_max_today">Heute min/max: %1$s</string>
-    <string name="temperature_range_accessibility">Temperatur min/max: %1$s</string>
-    <string name="hourly_details_title">Stundendetails</string>
-    <string name="content_description_weather_icon">Wettersymbol</string>
+    <string name="detail_wind_direction">Wind direction</string>
+    <string name="detail_wind_gusts">Wind gusts</string>
+    <string name="detail_cloud_cover">Cloud cover</string>
+    <string name="detail_pressure">Pressure</string>
+    <string name="detail_sunshine">Sunshine</string>
+    <string name="detail_day_length">Day length</string>
+    <string name="detail_temperature">Temperature</string>
+    <string name="feels_like_value">Feels like %1$s</string>
+    <string name="min_max_today">Today min/max: %1$s</string>
+    <string name="min_max_today_accessibility">Today: minimum %1$s degrees Celsius, maximum %2$s degrees Celsius</string>
+    <!-- Both values are inserted without a unit so the pair can be read out: the slash pair that is
+         on screen would be spoken as "minus 10 slash minus 2". -->
+    <string name="temperature_range_accessibility">Temperature: minimum %1$s degrees Celsius, maximum %2$s degrees Celsius</string>
+    <string name="temperature_range_accessibility_single">Temperature: %1$s</string>
+    <string name="hourly_details_title">Hourly details</string>
+    <string name="content_description_weather_icon">Weather symbol</string>
 
     <!-- Daily detail sheet: the four periods of one forecast day -->
-    <string name="action_close">Schließen</string>
-    <string name="day_details_title">Tagesverlauf</string>
+    <string name="action_close">Close</string>
+    <string name="day_details_title">Day details</string>
     <string name="day_card_details_hint">Details</string>
-    <string name="day_period_morning">Vormittag</string>
-    <string name="day_period_afternoon">Nachmittag</string>
-    <string name="day_period_evening">Abend</string>
-    <string name="day_period_night">Nacht</string>
-    <string name="day_period_time_range">%1$s–%2$s Uhr</string>
-    <string name="day_period_precipitation_probability">Max. Regenw.</string>
-    <string name="day_period_precipitation">Niederschlag</string>
-    <string name="day_period_wind_average">Wind im Mittel</string>
-    <string name="day_period_wind_gusts">Böen bis</string>
-    <string name="day_period_no_data">Für diesen Zeitraum sind keine Stundendaten verfügbar.</string>
-    <string name="day_period_incomplete">Stundendaten unvollständig – die Werte beziehen sich auf die verfügbaren Stunden.</string>
-    <string name="day_period_severe_hint">Zusätzlich möglich: %1$s</string>
-    <string name="day_period_footnote">Regenwahrscheinlichkeit: höchster Stundenwert im Zeitraum. Niederschlag: Summe der Stundenwerte. Wind: Mittelwert des anhaltenden Windes, Böen: höchster Wert.</string>
+    <string name="day_period_morning">Morning</string>
+    <string name="day_period_afternoon">Afternoon</string>
+    <string name="day_period_evening">Evening</string>
+    <string name="day_period_night">Night</string>
+    <string name="day_period_time_range">%1$s–%2$s</string>
+    <string name="day_period_precipitation_probability">Max. chance</string>
+    <string name="day_period_precipitation">Precipitation</string>
+    <string name="day_period_wind_average">Average wind</string>
+    <string name="day_period_wind_gusts">Gusts up to</string>
+    <string name="day_period_no_data">No hourly data is available for this period.</string>
+    <string name="day_period_incomplete">Hourly data is incomplete – the values cover the hours that are available.</string>
+    <string name="day_period_severe_hint">Also possible: %1$s</string>
+    <string name="day_period_footnote">Chance of precipitation: highest hourly value in the period. Precipitation: sum of the hourly values. Wind: average of the sustained wind, gusts: highest value.</string>
     <string name="content_description_day_period">%1$s: %2$s, %3$s</string>
 
     <!-- Wind indicators -->
-    <string name="wind_warning_strong">Starker Wind</string>
-    <string name="wind_warning_storm">Sturm</string>
-    <string name="wind_warning_gusts">Starke Windböen</string>
-    <string name="wind_warning_explanation_strong">Warnung vor starkem Wind: anhaltender Wind %1$s.</string>
-    <string name="wind_warning_explanation_strong_gusts">Warnung vor starken Windböen: Böen bis %2$s bei anhaltendem Wind %1$s.</string>
-    <string name="wind_warning_explanation_storm">Sturmwarnung: anhaltender Wind %1$s.</string>
-    <string name="wind_warning_explanation_storm_gusts">Sturmwarnung: Böen bis %2$s bei anhaltendem Wind %1$s.</string>
+    <string name="wind_warning_strong">Strong wind</string>
+    <string name="wind_warning_storm">Storm</string>
+    <string name="wind_warning_gusts">Strong wind gusts</string>
+    <string name="wind_warning_explanation_strong">Warning of strong wind: sustained wind %1$s.</string>
+    <string name="wind_warning_explanation_strong_gusts">Warning of strong wind gusts: gusts up to %2$s with sustained wind %1$s.</string>
+    <string name="wind_warning_explanation_storm">Storm warning: sustained wind %1$s.</string>
+    <string name="wind_warning_explanation_storm_gusts">Storm warning: gusts up to %2$s with sustained wind %1$s.</string>
 
     <!-- Weather conditions -->
-    <string name="weather_clear">Klar</string>
-    <string name="weather_mainly_clear">Weitgehend klar</string>
-    <string name="weather_partly_cloudy">Teilweise bewölkt</string>
-    <string name="weather_overcast">Bedeckt</string>
-    <string name="weather_fog">Nebel</string>
-    <string name="weather_rime_fog">Reifnebel</string>
-    <string name="weather_drizzle_light">Leichter Nieselregen</string>
-    <string name="weather_drizzle">Nieselregen</string>
-    <string name="weather_drizzle_dense">Dichter Nieselregen</string>
-    <string name="weather_freezing_drizzle">Gefrierender Nieselregen</string>
-    <string name="weather_rain_light">Leichter Regen</string>
-    <string name="weather_rain">Regen</string>
-    <string name="weather_rain_heavy">Starker Regen</string>
-    <string name="weather_freezing_rain">Gefrierender Regen</string>
-    <string name="weather_snow_light">Leichter Schneefall</string>
-    <string name="weather_snow">Schneefall</string>
-    <string name="weather_snow_heavy">Starker Schneefall</string>
-    <string name="weather_snow_grains">Schneegriesel</string>
-    <string name="weather_showers_light">Leichte Regenschauer</string>
-    <string name="weather_showers">Regenschauer</string>
-    <string name="weather_showers_violent">Heftige Regenschauer</string>
-    <string name="weather_snow_showers_light">Leichte Schneeschauer</string>
-    <string name="weather_snow_showers">Schneeschauer</string>
-    <string name="weather_thunderstorm">Gewitter</string>
-    <string name="weather_thunderstorm_hail">Gewitter mit Hagel</string>
-    <string name="weather_thunderstorm_severe">Schweres Gewitter mit Hagel</string>
-    <string name="weather_unknown">Keine Wetterdaten</string>
+    <string name="weather_clear">Clear</string>
+    <string name="weather_mainly_clear">Mainly clear</string>
+    <string name="weather_partly_cloudy">Partly cloudy</string>
+    <string name="weather_overcast">Overcast</string>
+    <string name="weather_fog">Fog</string>
+    <string name="weather_rime_fog">Rime fog</string>
+    <string name="weather_drizzle_light">Light drizzle</string>
+    <string name="weather_drizzle">Drizzle</string>
+    <string name="weather_drizzle_dense">Dense drizzle</string>
+    <string name="weather_freezing_drizzle">Freezing drizzle</string>
+    <string name="weather_rain_light">Light rain</string>
+    <string name="weather_rain">Rain</string>
+    <string name="weather_rain_heavy">Heavy rain</string>
+    <string name="weather_freezing_rain">Freezing rain</string>
+    <string name="weather_snow_light">Light snowfall</string>
+    <string name="weather_snow">Snowfall</string>
+    <string name="weather_snow_heavy">Heavy snowfall</string>
+    <string name="weather_snow_grains">Snow grains</string>
+    <string name="weather_showers_light">Light rain showers</string>
+    <string name="weather_showers">Rain showers</string>
+    <string name="weather_showers_violent">Violent rain showers</string>
+    <string name="weather_snow_showers_light">Light snow showers</string>
+    <string name="weather_snow_showers">Snow showers</string>
+    <string name="weather_thunderstorm">Thunderstorm</string>
+    <string name="weather_thunderstorm_hail">Thunderstorm with hail</string>
+    <string name="weather_thunderstorm_severe">Severe thunderstorm with hail</string>
+    <string name="weather_unknown">No weather data</string>
 
     <!-- Status, errors, actions -->
-    <string name="action_refresh">Aktualisieren</string>
-    <string name="action_retry">Erneut versuchen</string>
-    <string name="action_cancel">Abbrechen</string>
-    <string name="action_locations">Orte</string>
-    <string name="loading_weather">Wetterdaten werden geladen …</string>
-    <string name="status_live">Aktuelle Daten</string>
-    <string name="status_cached">Gespeicherte Daten</string>
-    <string name="last_updated">Zuletzt aktualisiert: %1$s</string>
-    <string name="data_may_be_outdated">Diese Daten können veraltet sein.</string>
-    <string name="offline_notice">Keine Verbindung zum Wetterdienst. Angezeigt werden gespeicherte Daten.</string>
-    <string name="no_hourly_data">Für den aktuellen Zeitraum sind keine Stundendaten verfügbar.</string>
-    <string name="no_daily_data">Keine Tagesvorhersage verfügbar.</string>
-    <string name="observation_time_unknown">Messzeitpunkt nicht verfügbar</string>
-    <string name="error_no_data">Zurzeit sind keine Wetterdaten verfügbar.</string>
+    <string name="action_refresh">Refresh</string>
+    <string name="action_retry">Try again</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_locations">Locations</string>
+    <string name="loading_weather">Loading weather data …</string>
+    <string name="status_live">Live data</string>
+    <string name="status_cached">Cached data</string>
+    <string name="last_updated">Last updated: %1$s</string>
+    <string name="data_may_be_outdated">This data may be out of date.</string>
+    <string name="offline_notice">No connection to the weather service. Cached data is shown.</string>
+    <string name="no_hourly_data">No hourly data is available for the current period.</string>
+    <string name="no_daily_data">No daily forecast available.</string>
+    <string name="observation_time_unknown">Observation time not available</string>
+    <string name="error_no_data">No weather data is available right now.</string>
 
-    <string name="error_network">Es besteht keine Internetverbindung. Bitte Verbindung prüfen und erneut versuchen.</string>
-    <string name="error_timeout">Der Wetterdienst antwortet nicht schnell genug. Bitte erneut versuchen.</string>
-    <string name="error_rate_limited">Zurzeit werden zu viele Anfragen gestellt. Bitte etwas später erneut versuchen.</string>
-    <string name="error_server">Der Wetterdienst ist vorübergehend nicht erreichbar.</string>
-    <string name="error_invalid_data">Die Wetterdaten konnten nicht gelesen werden.</string>
-    <string name="error_unknown">Die Anfrage ist fehlgeschlagen. Bitte erneut versuchen.</string>
+    <string name="error_network">There is no internet connection. Check the connection and try again.</string>
+    <string name="error_timeout">The weather service is not answering quickly enough. Please try again.</string>
+    <string name="error_rate_limited">Too many requests are being made right now. Please try again a little later.</string>
+    <string name="error_server">The weather service is temporarily unavailable.</string>
+    <string name="error_invalid_data">The weather data could not be read.</string>
+    <string name="error_unknown">The request failed. Please try again.</string>
 
     <!-- Location management -->
-    <string name="setup_title">Standort einrichten</string>
-    <string name="setup_subtitle">Suche einen Ort und lege ihn als deinen Wetter-Standort fest.</string>
-    <string name="search_hint">Ort suchen, z. B. Hamburg</string>
-    <string name="search_no_results">Keine Orte gefunden.</string>
-    <string name="search_short_query">Bitte gib mindestens zwei Zeichen ein.</string>
-    <string name="locations_home">Hauptstandort</string>
-    <string name="locations_favorites">Favoriten</string>
-    <string name="locations_history">Verlauf</string>
-    <string name="locations_no_favorites">Noch keine Favoriten. Tippe den Stern an, um einen Ort zu speichern.</string>
-    <string name="locations_no_history">Noch kein Verlauf. Orte, die du nur anschaust, erscheinen hier.</string>
-    <string name="no_home_location">Es ist kein Hauptstandort festgelegt.</string>
-    <string name="locations_currently_shown">Wird gerade angezeigt</string>
-    <string name="locations_add_hint">Tippe auf einen Ort, um das Wetter anzuzeigen. Gespeichert wird nur, was du mit dem Stern markierst.</string>
-    <string name="action_set_home">Als Hauptstandort setzen</string>
-    <string name="action_add_favorite">Als Favorit hinzufügen</string>
-    <string name="action_remove_favorite">Aus Favoriten entfernen</string>
-    <string name="action_remove_recent">Aus dem Verlauf entfernen</string>
-    <string name="action_clear_history">Alle löschen</string>
-    <string name="action_more_actions">Weitere Aktionen</string>
-    <string name="content_description_home_location">Hauptstandort</string>
-    <string name="content_description_star_home">Hauptstandort: dieser Ort ist immer gespeichert</string>
-    <string name="dialog_clear_history_title">Verlauf löschen?</string>
-    <string name="dialog_clear_history_message">Möchtest Du alle Orte aus dem Verlauf entfernen? Favoriten und Hauptstandort bleiben erhalten.</string>
-    <string name="action_delete">Löschen</string>
-    <string name="action_move_up">Nach oben verschieben</string>
-    <string name="action_move_down">Nach unten verschieben</string>
-    <string name="locations_screen_title">Orte verwalten</string>
-    <string name="action_back">Zurück</string>
-    <string name="message_location_duplicate">Dieser Ort ist bereits gespeichert.</string>
-    <string name="message_location_added">Zu Favoriten hinzugefügt.</string>
-    <string name="message_location_unfavorited">Aus Favoriten entfernt – der Ort bleibt im Verlauf.</string>
-    <string name="message_home_location_set">Hauptstandort aktualisiert.</string>
-    <string name="message_home_location_protected">Der Hauptstandort ist immer gespeichert.</string>
-    <string name="message_history_cleared">Verlauf gelöscht.</string>
-    <string name="message_location_save_failed">Die Ortsänderung konnte nicht gespeichert werden. Bitte versuche es erneut.</string>
+    <string name="setup_title">Set up location</string>
+    <string name="setup_subtitle">Search for a place and set it as your weather location.</string>
+    <string name="search_hint">Search a place, for example Hamburg</string>
+    <string name="search_no_results">No places found.</string>
+    <string name="search_short_query">Please enter at least two characters.</string>
+    <string name="locations_home">Home location</string>
+    <string name="locations_favorites">Favorites</string>
+    <string name="locations_history">Recent locations</string>
+    <string name="locations_no_favorites">No favorites yet. Tap the star to save a place.</string>
+    <string name="locations_no_history">Nothing here yet. Places you only look at appear here.</string>
+    <string name="no_home_location">No home location has been set.</string>
+    <string name="locations_currently_shown">Currently shown</string>
+    <string name="locations_add_hint">Tap a place to see its weather. Only what you mark with the star is saved.</string>
+    <string name="action_set_home">Set as home location</string>
+    <string name="action_add_favorite">Add to favorites</string>
+    <string name="action_remove_favorite">Remove from favorites</string>
+    <string name="action_remove_recent">Remove from recent locations</string>
+    <string name="action_clear_history">Delete all</string>
+    <string name="action_more_actions">More actions</string>
+    <string name="content_description_home_location">Home location</string>
+    <string name="content_description_star_home">Home location: this place is always saved</string>
+    <string name="dialog_clear_history_title">Delete recent locations?</string>
+    <string name="dialog_clear_history_message">Remove every place from the recent locations? Favorites and the home location are kept.</string>
+    <string name="action_delete">Delete</string>
+    <string name="action_move_up">Move up</string>
+    <string name="action_move_down">Move down</string>
+    <string name="locations_screen_title">Manage locations</string>
+    <string name="action_back">Back</string>
+    <string name="message_location_duplicate">This place is already saved.</string>
+    <string name="message_location_added">Added to favorites.</string>
+    <string name="message_location_unfavorited">Removed from favorites – the place stays in the recent locations.</string>
+    <string name="message_home_location_set">Home location updated.</string>
+    <string name="message_home_location_protected">The home location is always saved.</string>
+    <string name="message_history_cleared">Recent locations deleted.</string>
+    <string name="message_location_save_failed">The location change could not be saved. Please try again.</string>
 
     <!-- Navigation and settings -->
-    <string name="action_settings">Einstellungen</string>
-    <string name="settings_screen_title">Einstellungen</string>
-    <string name="settings_appearance_title">Darstellung</string>
-    <string name="settings_appearance_summary">Hell, Dunkel oder Systemeinstellung</string>
-    <string name="settings_about_title">Infos</string>
-    <string name="settings_about_summary">Version, Wetterdaten und Lizenzen</string>
+    <string name="action_settings">Settings</string>
+    <string name="settings_screen_title">Settings</string>
+    <string name="settings_appearance_title">Appearance</string>
+    <string name="settings_appearance_summary">Light, dark or system setting</string>
+    <string name="settings_language_title">Language</string>
+    <string name="settings_language_summary">German or English</string>
+    <string name="settings_privacy_title">Privacy</string>
+    <string name="settings_privacy_summary">What the app stores and sends</string>
+    <string name="settings_about_title">About</string>
+    <string name="settings_about_summary">Version, weather data and licenses</string>
 
     <!-- Appearance settings -->
-    <string name="appearance_screen_title">Darstellung</string>
-    <string name="appearance_intro">Die Auswahl gilt für alle Seiten der App und wird dauerhaft gespeichert.</string>
-    <string name="theme_mode_system">Systemeinstellung</string>
-    <string name="theme_mode_light">Hell</string>
-    <string name="theme_mode_dark">Dunkel</string>
-    <string name="theme_mode_system_summary">Die App folgt dem Hell- und Dunkelmodus des Systems.</string>
-    <string name="theme_mode_light_summary">Die App bleibt hell, auch wenn das System auf Dunkel wechselt.</string>
-    <string name="theme_mode_dark_summary">Die App bleibt dunkel, auch wenn das System auf Hell wechselt.</string>
-    <string name="theme_persistence_failed">Die Auswahl konnte nicht dauerhaft gespeichert werden. Sie gilt bis zum Neustart der App.</string>
+    <string name="appearance_screen_title">Appearance</string>
+    <string name="appearance_intro">This choice applies to every screen of the app and is saved permanently.</string>
+    <string name="theme_mode_system">System setting</string>
+    <string name="theme_mode_light">Light</string>
+    <string name="theme_mode_dark">Dark</string>
+    <string name="theme_mode_system_summary">The app follows the light and dark mode of the system.</string>
+    <string name="theme_mode_light_summary">The app stays light even when the system switches to dark.</string>
+    <string name="theme_mode_dark_summary">The app stays dark even when the system switches to light.</string>
+    <string name="theme_persistence_failed">The choice could not be saved permanently. It applies until the app restarts.</string>
+
+    <!-- Language settings. Both language names are written the same way in every language, so the
+         own language is always recognisable no matter which language the app is speaking in. -->
+    <string name="language_screen_title">Choose language</string>
+    <string name="language_intro">This choice applies to every screen of the app, to the home screen widgets and to date and number formats. It is saved permanently.</string>
+    <string name="language_german">Deutsch</string>
+    <string name="language_english">English</string>
+    <string name="language_german_summary">All app texts are shown in German.</string>
+    <string name="language_english_summary">All app texts are shown in English.</string>
+    <string name="language_persistence_failed">The app and widgets use your choice, but it could not be saved in the app. Select the language again to retry.</string>
 
     <!-- About screen -->
-    <string name="about_screen_title">Infos</string>
-    <string name="about_section_application">Anwendung</string>
+    <string name="about_screen_title">About</string>
+    <string name="about_section_application">Application</string>
     <string name="about_version_label">Version</string>
     <string name="about_build_label">Build</string>
-    <string name="about_value_unknown">Unbekannt</string>
-    <string name="about_section_sources">Wetterdaten und Dienste</string>
-    <string name="about_source_forecast_title">Open-Meteo Vorhersage-API</string>
-    <string name="about_source_forecast_summary">Aktuelle Werte, Stunden- und Tagesvorhersage für jeden Ort, abgerufen über HTTPS ohne API-Schlüssel.</string>
-    <string name="about_source_geocoding_title">Open-Meteo Geocoding-API</string>
-    <string name="about_source_geocoding_summary">Ortssuche nach Name; liefert Koordinaten, Zeitzone und Verwaltungseinheiten.</string>
-    <string name="about_source_models_title">Wettermodelle im Hintergrund</string>
-    <string name="about_source_models_summary">Open-Meteo wählt je Ort automatisch das passende Modell (Standard „best_match“). Grundlage sind meist DWD ICON, NOAA GFS und ECMWF IFS, zusätzlich regionale Modelle. Welches Modell tatsächlich liefert, hängt vom Ort ab und steht in der Antwort der API.</string>
-    <string name="about_source_geonames_title">Ortsdatenbank GeoNames</string>
-    <string name="about_source_geonames_summary">Namen, Koordinaten und Zeitzonen der Ortssuche stammen aus der GeoNames-Datenbank.</string>
-    <string name="about_data_attribution">Wetterdaten von Open-Meteo.com</string>
-    <string name="about_section_licenses">Lizenzen und Hinweise</string>
-    <string name="about_license_link_hint">Im Browser öffnen</string>
-    <string name="about_license_holder">Urheber: %1$s</string>
-    <string name="about_license_name">Lizenz: %1$s</string>
-    <string name="about_license_components_title">Enthaltene Bausteine</string>
-    <string name="about_license_offline_note">Diese Angaben sind auch ohne Internetverbindung lesbar. Den vollständigen Lizenztext öffnet die App im Browser.</string>
+    <string name="about_value_unknown">Unknown</string>
+    <string name="about_section_sources">Weather data and services</string>
+    <string name="about_source_forecast_title">Open-Meteo forecast API</string>
+    <string name="about_source_forecast_summary">Current values plus the hourly and daily forecast for every place, retrieved over HTTPS without an API key.</string>
+    <string name="about_source_geocoding_title">Open-Meteo geocoding API</string>
+    <string name="about_source_geocoding_summary">Place search by name; returns coordinates, time zone and administrative divisions.</string>
+    <string name="about_source_models_title">Weather models in the background</string>
+    <string name="about_source_models_summary">Open-Meteo automatically picks a suitable model for every place (the default is "best_match"). The usual foundations are DWD ICON, NOAA GFS and ECMWF IFS, along with regional models. Which model actually delivers depends on the place and is stated in the response of the API.</string>
+    <string name="about_source_geonames_title">GeoNames place database</string>
+    <string name="about_source_geonames_summary">The names, coordinates and time zones of the place search come from the GeoNames database.</string>
+    <string name="about_data_attribution">Weather data by Open-Meteo.com</string>
+    <string name="about_section_licenses">Licenses and notices</string>
+    <string name="about_license_link_hint">Open in the browser</string>
+    <string name="about_license_holder">Author: %1$s</string>
+    <string name="about_license_name">License: %1$s</string>
+    <string name="about_license_components_title">Included components</string>
+    <string name="about_license_offline_note">These notices can be read without an internet connection. The app opens the full license text in the browser.</string>
 
     <!-- Licence and attribution details -->
-    <string name="licence_open_meteo_title">Wetterdaten von Open-Meteo</string>
+    <string name="licence_open_meteo_title">Weather data by Open-Meteo</string>
     <string name="licence_open_meteo_name">CC BY 4.0</string>
-    <string name="licence_open_meteo_summary">Die über die API abgerufenen Wetterwerte stehen unter der Creative-Commons-Lizenz „Namensnennung 4.0 International“. Namensnennung: „Weather data by Open-Meteo.com“ mit Link auf open-meteo.com, direkt dort, wo Wetterdaten angezeigt werden – dieser Hinweis befindet sich auf dieser Seite. Die Rohdaten stammen von nationalen Wetterdiensten (u. a. Deutscher Wetterdienst, ECMWF, NOAA NCEP, Météo-France, UK Met Office), deren eigene Lizenzen offen sind.</string>
-    <string name="licence_geonames_title">Ortsdaten GeoNames</string>
+    <string name="licence_open_meteo_summary">The weather values retrieved through the API are licensed under Creative Commons "Attribution 4.0 International". Attribution: "Weather data by Open-Meteo.com" with a link to open-meteo.com, right where weather data is shown – this notice is on that page. The raw data comes from national weather services (among them Deutscher Wetterdienst, ECMWF, NOAA NCEP, Météo-France, UK Met Office), whose own licenses are open.</string>
+    <string name="licence_geonames_title">GeoNames place data</string>
     <string name="licence_geonames_name">CC BY 4.0</string>
-    <string name="licence_geonames_summary">Die Ortsdaten der Suche stammen aus der GeoNames-Datenbank und stehen ebenfalls unter „Creative Commons Namensnennung 4.0 International“. Open-Meteo stellt diese Daten über seine Geocoding-API bereit.</string>
-    <string name="licence_libraries_title">Verwendete Bibliotheken</string>
+    <string name="licence_geonames_summary">The place data of the search comes from the GeoNames database and is also licensed under "Creative Commons Attribution 4.0 International". Open-Meteo provides this data through its geocoding API.</string>
+    <string name="licence_libraries_title">Libraries in use</string>
     <string name="licence_libraries_name">Apache License 2.0</string>
-    <string name="licence_libraries_summary">Alle genannten Bibliotheken stehen unter der Apache License 2.0. Sie darf Nutzung, Veränderung und Weitergabe zu jedem Zweck, auch kommerziell, solange der Lizenztext und die Urheberangaben beibehalten werden. Der vollständige Text ist unter apache.org/licenses/LICENSE-2.0 verfügbar.</string>
-    <string name="licence_protobuf_title">protobuf-javalite (in AndroidX DataStore)</string>
+    <string name="licence_libraries_summary">Every library named here is licensed under the Apache License 2.0. It allows use, modification and distribution for any purpose, including commercial ones, as long as the license text and the attribution notices are kept. The full text is available at apache.org/licenses/LICENSE-2.0.</string>
+    <string name="licence_protobuf_title">protobuf-javalite (inside AndroidX DataStore)</string>
     <string name="licence_protobuf_name">BSD 3-Clause</string>
-    <string name="licence_protobuf_summary">AndroidX DataStore enthält eine eigene Kopie der kleinen protobuf-Laufzeitumgebung. Sie steht unter der BSD-3-Clause-Lizenz: freie Nutzung und Weitergabe, solange der Copyright-Hinweis, die Bedingungen und der Haftungsausschluss mitgegeben werden.</string>
-    <string name="licence_icons_title">Wetter- und App-Symbole</string>
-    <string name="licence_icons_name">Eigene Erstellung</string>
-    <string name="licence_icons_summary">Die Wettersymbole, das App-Symbol und das Symbol für die Darstellungseinstellung als Vektorgrafiken wurden für dieses Projekt gezeichnet. Sie sind keine Dritten-Assets und stammen aus keiner Icon-Bibliothek. Die App enthält außerdem keine Schriftarten, keine Bildbibliothek und keine Emoji-Assets.</string>
+    <string name="licence_protobuf_summary">AndroidX DataStore carries its own copy of the small protobuf runtime. It is licensed under the BSD 3-Clause license: free to use and to distribute, as long as the copyright notice, the conditions and the disclaimer are passed along.</string>
+    <string name="licence_icons_title">Weather and app symbols</string>
+    <string name="licence_icons_name">Made for this project</string>
+    <string name="licence_icons_summary">The weather symbols, the app icon, the appearance settings symbol and the language settings symbol were drawn as vector graphics for this project. They are not third-party assets and come from no icon library. The app also contains no fonts, no image library and no emoji assets.</string>
+
     <!-- Privacy: entry on the settings page and the dedicated page itself -->
-    <string name="settings_privacy_title">Datenschutz</string>
-    <string name="settings_privacy_summary">Welche Daten die App speichert und überträgt</string>
-    <string name="privacy_screen_title">Datenschutz</string>
-    <string name="privacy_intro">WetterPlus ist eine Wetter-App für den persönlichen Gebrauch: ohne Konto, ohne Werbung und ohne Analyse-Bibliothek im App-Paket. Die folgenden Abschnitte beschreiben, was die App auf dem Gerät speichert und was sie beim Wetterabruf über das Netz überträgt.</string>
-    <string name="privacy_section_general">Datenschutz bei WetterPlus</string>
-    <string name="privacy_general_body">Zur Nutzung ist kein Konto und keine Anmeldung nötig; WetterPlus legt kein Nutzerprofil an. Ganz ohne Übertragung geht es aber nicht: Beim Abruf der Wetterdaten sieht der Wetterdienst bei jeder Anfrage mindestens die IP-Adresse des Geräts. Zusätzlich kann Android je nach Geräteeinstellung Sicherungs- und Übertragungsfunktionen anbieten, deren Umfang vom Gerät und von der Android-Version abhängt.</string>
-    <string name="privacy_section_local">Lokal gespeicherte Daten</string>
-    <string name="privacy_local_body">Auf dem Gerät gespeichert werden: dein Hauptstandort, deine Favoritenorte und ihre Reihenfolge, der zuletzt angezeigte Ort, der Verlauf der zuletzt angeschauten Orte, die Darstellungsauswahl (System, Hell oder Dunkel) und der Wetterbericht je Ort samt Abrufzeitpunkt. Orte und Einstellungen liegen in einer Preferences-Datei, die Wetterberichte in einer lokalen Datenbank. Diese Angaben bleiben auf dem Gerät, sofern du sie nicht selbst über eine Sicherung überträgst – dazu mehr im Abschnitt „Datenspeicherung und Sicherung“.</string>
-    <string name="privacy_section_requests">Wetterdaten und externe Dienste</string>
-    <string name="privacy_requests_body">Für jeden angezeigten Ort fragt die App den Wetterdienst Open-Meteo über HTTPS ab: api.open-meteo.com, Endpunkt „v1/forecast“. Übertragen werden die Koordinaten des gewählten Ortes und die angeforderten Wetterelemente; der Dienst schickt den passenden Bericht zurück. Ein API-Schlüssel ist nicht im Einsatz. Bei jeder Anfrage ist für den Dienst auch die öffentliche IP-Adresse des Geräts sichtbar. Die übermittelten Koordinaten sind die von dir ausgewählten Orte – die App fragt die tatsächliche Position des Geräts nicht ab.</string>
-    <string name="privacy_section_search">Ortssuche</string>
-    <string name="privacy_search_body">Was du in die Ortssuche eingibst, wird an die Open-Meteo Geocoding-API übermittelt (geocoding-api.open-meteo.com, Endpunkt „v1/search“), damit passende Ortsnamen gefunden werden können. Erst wenn du einen Vorschlag auswählst, wird er gespeichert und für Wetteranfragen benutzt – als zuletzt angesehener Ort im Verlauf, nicht als Favorit. Ein Favorit wird daraus erst, wenn du ihn ausdrücklich mit dem Stern markierst. Die App hat dafür keine Berechtigung für den Standort des Geräts und erfragt keine GPS-Daten.</string>
-    <string name="privacy_section_tracking">Cookies und Tracking</string>
-    <string name="privacy_tracking_body">WetterPlus setzt keine Cookies, bindet keine Werbe- und keine Analyse-Bibliotheken ein und verschickt keine Nutzungsberichte oder Telemetrie. Im Netzwerkverkehr der App stecken keine Tracking-Kennungen. Was der Wetterdienst auf seinen eigenen Servern protokolliert, liegt außerhalb dieser App und ist in den Hinweisen des Dienstes nachzulesen.</string>
-    <string name="privacy_section_backup">Datenspeicherung und Sicherung</string>
-    <string name="privacy_backup_body">Orte und Einstellungen werden dauerhaft lokal gespeichert. Wetterberichte sind nur ein Zwischenspeicher: Sie werden bei Bedarf erneuert, ersetzt oder gelöscht und sind nach einer Neuinstallation jederzeit wieder abrufbar. Deshalb sind sie in den Backup-Regeln der App ausgeschlossen; für die Sicherung erhalten bleiben Hauptstandort, Favoriten mit ihrer Reihenfolge, der Verlauf der zuletzt angeschauten Orte, der ausgewählte Ort und die Darstellung. Ob Android diese Daten sichert und wohin, hängt von den Backup-Einstellungen des Geräts und von der Android-Version ab.</string>
-    <string name="privacy_section_provider">Datenschutz beim Wetterdienst</string>
-    <string name="privacy_provider_body">Für die Verarbeitung der API-Anfragen ist Open-Meteo (OpenMeteo GmbH) selbst verantwortlich. Nach den dortigen Hinweisen zu Nutzungsbedingungen und Datenschutz verarbeitet Open-Meteo für den Betrieb und zur Verhinderung von Missbrauch IP-Adressen und behält Webserver-Logdateien – die auch Koordinaten enthalten können – 90 Tage lang, ohne sie an Dritte weiterzugeben. Diese Angaben stammen von Open-Meteo und können sich ändern.</string>
-    <string name="privacy_provider_link_hint">Datenschutz- und Nutzungsbedingungen von Open-Meteo öffnen</string>
-    <string name="privacy_offline_note">Diese Angaben sind Teil der App und auch ohne Internetverbindung lesbar.</string>
+    <string name="privacy_screen_title">Privacy</string>
+    <string name="privacy_intro">WetterPlus is a weather app for personal use: no account, no advertising and no analytics library inside the app package. The sections below describe what the app stores on the device and what it sends over the network when it retrieves weather.</string>
+    <string name="privacy_section_general">Privacy in WetterPlus</string>
+    <string name="privacy_general_body">No account and no sign-up is needed to use the app; WetterPlus does not create a user profile. But it does not work entirely without transmission either: when weather data is retrieved, the weather service sees at least the IP address of the device with every request. In addition, Android may offer backup and transfer features depending on the device settings, whose extent depends on the device and on the Android version.</string>
+    <string name="privacy_section_local">Data stored locally</string>
+    <string name="privacy_local_body">Stored on the device are: your home location, your favorite places and their order, the place last shown, the history of the places you last looked at, the appearance choice (system, light or dark), the language choice (German or English) and the weather report for each place together with the time it was retrieved. Places, appearance and language sit in one preferences file, the weather reports in a local database. These details stay on the device unless you transfer them yourself through a backup – more on that in the section "Storage and backup".</string>
+    <string name="privacy_section_requests">Weather data and external services</string>
+    <string name="privacy_requests_body">For every place that is shown the app asks the weather service Open-Meteo over HTTPS: api.open-meteo.com, endpoint "v1/forecast". Transmitted are the coordinates of the chosen place and the weather elements requested; the service returns the matching report. No API key is in use. With every request the public IP address of the device is also visible to the service. The coordinates sent are the places you selected – the app never asks for the actual position of the device.</string>
+    <string name="privacy_section_search">Place search</string>
+    <string name="privacy_search_body">Whatever you type into the place search is sent to the Open-Meteo geocoding API (geocoding-api.open-meteo.com, endpoint "v1/search") so that matching place names can be found. The search itself runs in the language of the app; the actual position of the device is not requested while searching. Only when you select a suggestion is it stored and used for weather requests – as the last place you looked at in the history, not as a favorite. It becomes a favorite only when you explicitly mark it with the star. For this the app holds no permission for the location of the device and never asks for GPS data.</string>
+    <string name="privacy_section_tracking">Cookies and tracking</string>
+    <string name="privacy_tracking_body">WetterPlus sets no cookies, includes no advertising and no analytics libraries, and sends no usage reports or telemetry. The network traffic of the app contains no tracking identifiers. What the weather service logs on its own servers is outside this app and can be read in the notices of that service.</string>
+    <string name="privacy_section_backup">Storage and backup</string>
+    <string name="privacy_backup_body">Places, appearance and language are stored locally and permanently. Weather reports are only an intermediate store: they are renewed, replaced or deleted when needed and can be retrieved again at any time after a fresh installation. That is why they are excluded from the backup rules of the app; what is kept for the backup is the home location, the favorites with their order, the history of the places last looked at, the selected place, the appearance and the language. Whether Android backs these data up and where to depends on the backup settings of the device and on the Android version.</string>
+    <string name="privacy_section_provider">Privacy at the weather service</string>
+    <string name="privacy_provider_body">Open-Meteo (OpenMeteo GmbH) is itself responsible for handling the API requests. According to its own notices on terms of use and privacy, Open-Meteo processes IP addresses for operating the service and for preventing misuse, and keeps web server log files – which can also contain coordinates – for 90 days without passing them on to third parties. These details come from Open-Meteo and may change.</string>
+    <string name="privacy_provider_link_hint">Open the privacy and terms of use of Open-Meteo</string>
+    <string name="privacy_offline_note">These notices are part of the app and can be read without an internet connection.</string>
 
     <!-- Details on the privacy page -->
-    <string name="privacy_endpoints_title">Angesprochene Dienste</string>
-    <string name="privacy_backup_included_title">Vorgesehen für die Sicherung</string>
-    <string name="privacy_backup_excluded_title">Von der Sicherung ausgeschlossen</string>
+    <string name="privacy_endpoints_title">Services contacted</string>
+    <string name="privacy_backup_included_title">Intended for the backup</string>
+    <string name="privacy_backup_excluded_title">Excluded from the backup</string>
     <string-array name="privacy_local_items">
-        <item>Hauptstandort</item>
-        <item>Favoritenorte und ihre Reihenfolge</item>
-        <item>zuletzt angezeigter Ort</item>
-        <item>Verlauf der zuletzt angeschauten Orte</item>
-        <item>Darstellungsauswahl: System, Hell oder Dunkel</item>
-        <item>Wetterbericht je Ort mit Abrufzeitpunkt</item>
+        <item>Home location</item>
+        <item>Favorite places and their order</item>
+        <item>the place last shown</item>
+        <item>history of the places last looked at</item>
+        <item>appearance choice: system, light or dark</item>
+        <item>language choice: German or English</item>
+        <item>weather report per place with the time it was retrieved</item>
     </string-array>
     <string-array name="privacy_request_items">
-        <item>Breiten- und Längengrad des gewählten Ortes</item>
-        <item>die angeforderten Wetterelemente und der Vorhersagezeitraum</item>
-        <item>die öffentliche IP-Adresse des Geräts</item>
+        <item>latitude and longitude of the chosen place</item>
+        <item>the weather elements requested and the forecast period</item>
+        <item>the public IP address of the device</item>
     </string-array>
     <string-array name="privacy_search_items">
-        <item>der eingegebene Suchbegriff</item>
-        <item>Sprache und Anzahl der gewünschten Treffer</item>
-        <item>die öffentliche IP-Adresse des Geräts</item>
+        <item>the search term you typed</item>
+        <item>language and number of results wanted</item>
+        <item>the public IP address of the device</item>
     </string-array>
     <string-array name="privacy_tracking_items">
-        <item>keine Cookies</item>
-        <item>keine Werbe-Bibliotheken</item>
-        <item>keine Analyse- oder Tracking-Bibliotheken</item>
-        <item>keine Telemetrie und keine Nutzungsberichte</item>
-        <item>kein Nutzerprofil durch WetterPlus</item>
+        <item>no cookies</item>
+        <item>no advertising libraries</item>
+        <item>no analytics or tracking libraries</item>
+        <item>no telemetry and no usage reports</item>
+        <item>no user profile created by WetterPlus</item>
     </string-array>
     <string-array name="privacy_backup_included">
-        <item>Hauptstandort, Favoriten und ihre Reihenfolge</item>
-        <item>Verlauf der zuletzt angeschauten Orte</item>
-        <item>ausgewählter Ort</item>
-        <item>Darstellungsauswahl</item>
-        <item>Orte der Widgets auf dem Startbildschirm</item>
+        <item>Home location, favorites and their order</item>
+        <item>history of the places last looked at</item>
+        <item>the selected place</item>
+        <item>appearance choice</item>
+        <item>language choice</item>
+        <item>locations of the widgets on the home screen</item>
     </string-array>
     <string-array name="privacy_backup_excluded">
-        <item>Wetterberichte samt Abrufzeitpunkt – lassen sich jederzeit neu abrufen</item>
-        <item>die Datenbankdatei des Wetterzwischenspeichers mit ihren Journal- und WAL-Dateien</item>
-        <item>Zwischenspeicher und Arbeitsdateien, die Android grundsätzlich nicht sichert</item>
+        <item>Weather reports with their retrieval time – can be retrieved again at any time</item>
+        <item>the database file of the weather cache with its journal and WAL files</item>
+        <item>caches and working files that Android never backs up</item>
     </string-array>
 
     <!-- Home-screen widgets: names shown in the Android widget picker -->
-    <string name="widget_current_name">WetterPlus – Aktuelles Wetter</string>
-    <string name="widget_current_description">Aktuelles Wetter mit Detailwerten</string>
-    <string name="widget_day_period_name">WetterPlus – Tagesverlauf</string>
-    <string name="widget_day_period_description">Die nächsten vier Tagesabschnitte</string>
-    <string name="widget_three_day_name">WetterPlus – 3-Tage-Vorschau</string>
-    <string name="widget_three_day_description">Heute, morgen und übermorgen</string>
+    <string name="widget_current_name">WetterPlus – Current weather</string>
+    <string name="widget_current_description">Current weather with detail values</string>
+    <string name="widget_day_period_name">WetterPlus – Day periods</string>
+    <string name="widget_day_period_description">The next four day periods</string>
+    <string name="widget_three_day_name">WetterPlus – Three-day forecast</string>
+    <string name="widget_three_day_description">Today, tomorrow and the day after</string>
 
     <!-- Home-screen widgets: text inside a widget -->
-    <string name="widget_day_today">Heute</string>
-    <!-- The age itself is phrased by WeatherFormatter.relativeTime ("vor 12 Minuten"), so the label only
-         introduces it; the stale variant adds the same warning the app shows for an old response. -->
-    <string name="widget_last_updated">Stand: %1$s</string>
-    <string name="widget_last_updated_stale">Gespeichert: %1$s</string>
-    <string name="widget_no_data">Derzeit sind keine Wetterdaten verfügbar.</string>
-    <string name="widget_no_location">Kein Ort eingestellt. Öffne WetterPlus und wähle dort den Ort dieses Widgets.</string>
-    <string name="widget_period_no_data">Keine Stundendaten</string>
+    <string name="widget_day_today">Today</string>
+    <!-- The age itself is phrased by WeatherFormatter.relativeTime ("5 minutes ago"), so the label
+         only introduces it; the stale variant adds the same warning the app shows for an old response. -->
+    <string name="widget_last_updated">Updated %1$s</string>
+    <string name="widget_last_updated_stale">Saved %1$s</string>
+    <string name="widget_no_data">No weather data is available right now.</string>
+    <string name="widget_no_location">No location set. Open WetterPlus and choose the location of this widget there.</string>
+    <string name="widget_period_no_data">No hourly data</string>
     <string name="widget_tile_today_range">Min / Max</string>
-    <string name="widget_tile_precipitation_probability">Regenw.</string>
-    <string name="widget_tile_humidity">Feuchte</string>
+    <string name="widget_tile_precipitation_probability">Chance</string>
+    <string name="widget_tile_humidity">Humidity</string>
 
     <!-- Widget configuration, shown when a widget is added -->
-    <string name="action_save">Speichern</string>
-    <string name="widget_configure_title">Widget einrichten</string>
-    <string name="widget_mode_home">Hauptstandort</string>
-    <string name="widget_mode_home_description">Zeigt immer den Hauptstandort der App.</string>
-    <string name="widget_mode_selected">Aktueller Ort</string>
-    <string name="widget_mode_selected_description">Zeigt den Ort, der gerade in der App ausgewählt ist.</string>
-    <string name="widget_mode_fixed">Fester Ort</string>
-    <string name="widget_mode_fixed_description">Zeigt immer diesen Ort – auch wenn er nicht mehr in der App gespeichert ist.</string>
-    <string name="widget_configure_stored_locations">Gespeicherte Orte</string>
-    <string name="widget_configure_fixed_selected">Ausgewählt: %1$s</string>
-    <string name="widget_configure_no_home">Lege zuerst in WetterPlus einen Hauptstandort fest oder wähle für das Widget einen festen Ort.</string>
-    <string name="widget_configure_no_selected">Wähle zuerst in WetterPlus einen Ort aus oder verwende für das Widget einen festen Ort.</string>
-    <string name="widget_configure_mode_unavailable">Derzeit nicht verfügbar</string>
-    <string name="widget_configure_no_fixed_location">Bitte wähle zuerst einen Ort aus.</string>
-    <string name="widget_configure_failed">Die Widget-Einstellung konnte nicht gespeichert werden.</string>
-    <string name="widget_configure_location_changed">Der gewählte Ort ist nicht mehr verfügbar. Bitte wähle einen Ort aus.</string>
+    <string name="action_save">Save</string>
+    <string name="widget_configure_title">Configure widget</string>
+    <string name="widget_mode_home">Home location</string>
+    <string name="widget_mode_home_description">Always shows the home location of the app.</string>
+    <string name="widget_mode_selected">Current location</string>
+    <string name="widget_mode_selected_description">Shows the place that is selected in the app right now.</string>
+    <string name="widget_mode_fixed">Fixed location</string>
+    <string name="widget_mode_fixed_description">Always shows this place – even when it is no longer saved in the app.</string>
+    <string name="widget_configure_stored_locations">Saved locations</string>
+    <string name="widget_configure_fixed_selected">Selected: %1$s</string>
+    <string name="widget_configure_no_home">First set a home location in WetterPlus, or choose a fixed location for the widget.</string>
+    <string name="widget_configure_no_selected">First choose a location in WetterPlus, or use a fixed location for the widget.</string>
+    <string name="widget_configure_mode_unavailable">Not available right now</string>
+    <string name="widget_configure_no_fixed_location">Please choose a location first.</string>
+    <string name="widget_configure_failed">The widget configuration could not be saved.</string>
+    <string name="widget_configure_location_changed">The chosen location is no longer available. Please choose a location.</string>
 </resources>

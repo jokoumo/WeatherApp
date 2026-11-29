@@ -8,92 +8,103 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
 import java.util.Locale
+import java.util.concurrent.ConcurrentHashMap
+
+/** The Unicode locale keyword for the hour cycle. */
+internal const val HOUR_CYCLE_KEY = "hc"
 
 /**
- * German formatting for all weather values: Celsius, km/h, millimetres, 24-hour time and
- * German dates. The locale is fixed so that the app looks the same on every device and so
- * that the formatting can be verified in unit tests.
+ * Locale-sensitive formatting for every weather value: Celsius, km/h, millimetres, clock times and
+ * dates.
  *
- * The few German literals used here (labels such as "vor 5 Minuten") belong to formatting
- * logic and are kept next to the logic that produces them.
+ * The locale is an **argument of every call**, never a global. That is what makes the formatting
+ * testable - a unit test states the language it expects and cannot be influenced by the machine it
+ * runs on - and what keeps formatting and weather apart: the calculations never look at a locale,
+ * and the formatter never looks at a weather value it has to interpret.
+ *
+ * Which locale belongs to which language is decided once, in
+ * [com.example.weatherapp.domain.model.AppLanguage]; everything that formats reads it from there.
+ * The two languages differ in three ways and only in these:
+ *
+ * - **numbers**: the decimal separator (English `0.5 mm`, German `0,5 mm`) and digit grouping,
+ *   both taken from the platform's own data for the locale;
+ * - **names**: weekdays, months and compass points, likewise from the platform;
+ * - **clock and date shape**: English writes `Nov 28` and `2:30 PM`, German `28.11.` and `14:30`.
+ *   The shapes themselves are stated here as patterns rather than looked up in locale data, so the
+ *   same string comes out of a phone, a unit test and a build server. Only *which* clock a language
+ *   is read on - 12-hour or 24-hour - is asked of the platform, because that is where a user's own
+ *   12/24-hour setting lives.
+ *
+ * The few words that belong to formatting instead of to a screen (the age of a response, "yesterday")
+ * are held in [Words] next to the logic that chooses between them, including the one/other plural
+ * form both languages have. Everything a screen shows stays a string resource.
  */
 object WeatherFormatter {
 
     private const val MISSING = "\u2013" // en dash
     private const val NBSP = "\u00A0"
 
-    private val GERMAN_LOCALE: Locale = Locale.GERMANY
+    /** Cached because a widget render formats the same language hundreds of times per update. */
+    private val patternsByLocale = ConcurrentHashMap<Locale, Patterns>()
 
-    private val timeFormatter: DateTimeFormatter =
-        DateTimeFormatter.ofPattern("HH:mm", GERMAN_LOCALE)
-    private val hourFormatter: DateTimeFormatter =
-        DateTimeFormatter.ofPattern("HH", GERMAN_LOCALE)
-    private val weekdayDateFormatter: DateTimeFormatter =
-        DateTimeFormatter.ofPattern("EEE, d. MMMM", GERMAN_LOCALE)
-    private val longWeekdayDateFormatter: DateTimeFormatter =
-        DateTimeFormatter.ofPattern("EEEE, d. MMMM", GERMAN_LOCALE)
-    private val weekdayShortDateFormatter: DateTimeFormatter =
-        DateTimeFormatter.ofPattern("EEE, d. MMM", GERMAN_LOCALE)
-    private val shortDateFormatter: DateTimeFormatter =
-        DateTimeFormatter.ofPattern("dd.MM.", GERMAN_LOCALE)
-    private val fullDateFormatter: DateTimeFormatter =
-        DateTimeFormatter.ofPattern("EEEE, d. MMMM yyyy", GERMAN_LOCALE)
-    private val dateTimeFormatter: DateTimeFormatter =
-        DateTimeFormatter.ofPattern("EEEE, d. MMMM yyyy, HH:mm", GERMAN_LOCALE)
-
-    private val integerFormat =
-        java.text.NumberFormat.getInstance(GERMAN_LOCALE).apply { maximumFractionDigits = 0 }
-    private val oneDecimalFormat =
-        java.text.NumberFormat.getInstance(GERMAN_LOCALE).apply { maximumFractionDigits = 1 }
+    private fun patterns(locale: Locale): Patterns =
+        patternsByLocale.getOrPut(locale) { Patterns(locale) }
 
     /** Temperature without decimals, for example "12 °C". */
-    fun temperature(celsius: Double?): String =
-        if (celsius == null) MISSING else integerFormat.format(round(celsius)) + NBSP + "\u00B0C"
+    fun temperature(locale: Locale, celsius: Double?): String =
+        if (celsius == null) MISSING else patterns(locale).integer.format(round(celsius)) + NBSP + "\u00B0C"
 
     /** Temperature value without unit, for example "-3". */
-    fun temperatureValue(celsius: Double?): String =
-        if (celsius == null) MISSING else integerFormat.format(round(celsius))
+    fun temperatureValue(locale: Locale, celsius: Double?): String =
+        if (celsius == null) MISSING else patterns(locale).integer.format(round(celsius))
 
     /** Two reported extrema share one unit. A single reported value is printed on its own. */
-    fun temperatureRange(minCelsius: Double?, maxCelsius: Double?): String {
+    fun temperatureRange(locale: Locale, minCelsius: Double?, maxCelsius: Double?): String {
         if (minCelsius == null && maxCelsius == null) return MISSING
-        if (minCelsius == null) return temperature(maxCelsius)
-        if (maxCelsius == null) return temperature(minCelsius)
+        if (minCelsius == null) return temperature(locale, maxCelsius)
+        if (maxCelsius == null) return temperature(locale, minCelsius)
         val lower = minOf(minCelsius, maxCelsius)
         val upper = maxOf(minCelsius, maxCelsius)
-        return temperatureValue(lower) + "/" + temperature(upper)
+        return temperatureValue(locale, lower) + "/" + temperature(locale, upper)
     }
 
     /** Precipitation amount, one decimal for small amounts, for example "1,4 mm". */
-    fun millimetres(value: Double?): String {
+    fun millimetres(locale: Locale, value: Double?): String {
         if (value == null) return MISSING
-        val formatted = if (kotlin.math.abs(value) < 10) oneDecimalFormat.format(value)
-        else integerFormat.format(value)
+        val format = patterns(locale)
+        val formatted = if (kotlin.math.abs(value) < 10) format.oneDecimal.format(value)
+        else format.integer.format(value)
         return formatted + NBSP + "mm"
     }
 
-    fun percent(value: Int?): String =
-        if (value == null) MISSING else integerFormat.format(value) + NBSP + "%"
+    fun percent(locale: Locale, value: Int?): String =
+        if (value == null) MISSING else patterns(locale).integer.format(value) + NBSP + "%"
 
-    fun percent(value: Double?): String =
-        if (value == null) MISSING else integerFormat.format(round(value)) + NBSP + "%"
+    fun percent(locale: Locale, value: Double?): String =
+        if (value == null) MISSING else patterns(locale).integer.format(round(value)) + NBSP + "%"
 
-    fun windSpeed(kilometresPerHour: Double?): String =
+    fun windSpeed(locale: Locale, kilometresPerHour: Double?): String =
         if (kilometresPerHour == null) MISSING
-        else integerFormat.format(round(kilometresPerHour)) + NBSP + "km/h"
+        else patterns(locale).integer.format(round(kilometresPerHour)) + NBSP + "km/h"
 
-    fun pressure(hectopascal: Double?): String =
+    fun pressure(locale: Locale, hectopascal: Double?): String =
         if (hectopascal == null) MISSING
-        else integerFormat.format(round(hectopascal)) + NBSP + "hPa"
+        else patterns(locale).integer.format(round(hectopascal)) + NBSP + "hPa"
 
-    /** Clock time of an instant in the given zone, 24-hour format. */
-    fun clockTime(instant: Instant, zoneId: ZoneId): String =
-        timeFormatter.format(instant.atZone(zoneId))
+    /** Clock time of an instant in the given zone, in the shape the language is read in. */
+    fun clockTime(locale: Locale, instant: Instant, zoneId: ZoneId): String =
+        patterns(locale).time.format(instant.atZone(zoneId))
 
-    /** Hour of day of an instant in the given zone, for example "22" — used by period ranges. */
-    fun hour(instant: Instant, zoneId: ZoneId): String = hourFormatter.format(instant.atZone(zoneId))
+    /**
+     * Hour of day of an instant in the given zone, for example "22" - used by period ranges, where
+     * German adds the word "Uhr" through its own resource and English spells the hour out
+     * ("6 AM") because a bare number would be ambiguous there.
+     */
+    fun hour(locale: Locale, instant: Instant, zoneId: ZoneId): String =
+        patterns(locale).hour.format(instant.atZone(zoneId))
 
-    fun clockTime(localDateTime: LocalDateTime): String = timeFormatter.format(localDateTime)
+    fun clockTime(locale: Locale, localDateTime: LocalDateTime): String =
+        patterns(locale).time.format(localDateTime)
 
     /**
      * Clock time with a compact UTC offset, for example "02:00 +02". Used when one clock time
@@ -101,7 +112,7 @@ object WeatherFormatter {
      * hour, so both occurrences stay distinguishable. Offsets that are not whole hours keep
      * their minutes, for example "+05:30".
      */
-    fun clockTimeWithOffset(instant: Instant, zoneId: ZoneId): String {
+    fun clockTimeWithOffset(locale: Locale, instant: Instant, zoneId: ZoneId): String {
         val minutes = zoneId.rules.getOffset(instant).totalSeconds / 60
         val sign = if (minutes >= 0) "+" else "-"
         val absolute = kotlin.math.abs(minutes)
@@ -111,86 +122,203 @@ object WeatherFormatter {
         } else {
             "$sign$hours:${(absolute % 60).toString().padStart(2, '0')}"
         }
-        return "${timeFormatter.format(instant.atZone(zoneId))} $offset"
+        return "${clockTime(locale, instant, zoneId)} $offset"
     }
 
-    /** "Donnerstag, 22. November" */
-    fun weekdayAndDate(date: LocalDate): String = weekdayDateFormatter.format(date)
+    /** "Donnerstag, 22. November" and "Thu, November 22" */
+    fun weekdayAndDate(locale: Locale, date: LocalDate): String = patterns(locale).weekdayDate.format(date)
 
-    /** "Donnerstag, 22. November" with the weekday written out, used by the daily detail sheet. */
-    fun fullWeekdayAndDate(date: LocalDate): String = longWeekdayDateFormatter.format(date)
+    /** Weekday written out with the date, used by the daily detail sheet. */
+    fun fullWeekdayAndDate(locale: Locale, date: LocalDate): String =
+        patterns(locale).longWeekdayDate.format(date)
 
-    /** "Do., 22. Nov." */
-    fun weekdayAndShortDate(date: LocalDate): String = weekdayShortDateFormatter.format(date)
+    /** "Do., 22. Nov." and "Thu, Nov 22" */
+    fun weekdayAndShortDate(locale: Locale, date: LocalDate): String =
+        patterns(locale).weekdayShortDate.format(date)
 
-    /** "22.11." */
-    fun shortDate(date: LocalDate): String = shortDateFormatter.format(date)
+    /** "28.11." and "Nov 28" */
+    fun shortDate(locale: Locale, date: LocalDate): String = patterns(locale).shortDate.format(date)
 
-    /** "Donnerstag, 22. November 2026" */
-    fun fullDate(date: LocalDate): String = fullDateFormatter.format(date)
+    /** "Donnerstag, 22. November 2026" and "Thursday, November 22, 2026" */
+    fun fullDate(locale: Locale, date: LocalDate): String = patterns(locale).fullDate.format(date)
 
     /** "Donnerstag, 22. November 2026, 14:35" */
-    fun fullDateTime(instant: Instant, zoneId: ZoneId): String =
-        dateTimeFormatter.format(instant.atZone(zoneId))
+    fun fullDateTime(locale: Locale, instant: Instant, zoneId: ZoneId): String =
+        patterns(locale).dateTime.format(instant.atZone(zoneId))
 
-    /** Short localized weekday name, for example "Do." */
-    fun weekday(date: LocalDate): String =
-        date.dayOfWeek.getDisplayName(TextStyle.SHORT, GERMAN_LOCALE)
+    /** Short localized weekday name, for example "Do." or "Thu". */
+    fun weekday(locale: Locale, date: LocalDate): String =
+        date.dayOfWeek.getDisplayName(TextStyle.SHORT, locale)
 
-    /** Duration in seconds rendered as "6 h 12 min"; null stays empty. */
-    fun duration(seconds: Long?): String {
+    /** Duration in seconds rendered as "6 h 12 min"; null stays empty. The units are the same in both languages. */
+    fun duration(locale: Locale, seconds: Long?): String {
         if (seconds == null || seconds < 0) return MISSING
         val hours = seconds / 3600
         val minutes = (seconds % 3600) / 60
+        val words = patterns(locale).words
         return when {
-            hours > 0 && minutes > 0 -> "$hours h $minutes min"
-            hours > 0 -> "$hours h"
-            else -> "$minutes min"
+            hours > 0 && minutes > 0 -> "$hours ${words.hoursShort} $minutes ${words.minutesShort}"
+            hours > 0 -> "$hours ${words.hoursShort}"
+            else -> "$minutes ${words.minutesShort}"
         }
     }
 
-    /** Human readable age of data, for example "vor 12 Minuten". */
-    fun relativeTime(fetchedAt: Instant, now: Instant): String {
+    /** Human readable age of data, for example "vor 12 Minuten" or "12 minutes ago". */
+    fun relativeTime(locale: Locale, fetchedAt: Instant, now: Instant): String {
         val age = Duration.between(fetchedAt, now).abs()
+        val words = patterns(locale).words
         val minutes = age.toMinutes()
         val hours = age.toHours()
         return when {
-            age.seconds < 60 -> "gerade eben"
-            minutes == 1L -> "vor 1 Minute"
-            minutes < 60 -> "vor $minutes Minuten"
-            hours == 1L -> "vor 1 Stunde"
-            hours < 24 -> "vor $hours Stunden"
-            age.toDays() == 1L -> "gestern"
-            else -> "vor ${age.toDays()} Tagen"
+            age.seconds < 60 -> words.justNow
+            minutes == 1L -> words.ago(1, words.minute, words.minutes)
+            minutes < 60 -> words.ago(minutes, words.minute, words.minutes)
+            hours == 1L -> words.ago(1, words.hour, words.hours)
+            hours < 24 -> words.ago(hours, words.hour, words.hours)
+            age.toDays() == 1L -> words.yesterday
+            else -> words.ago(age.toDays(), words.day, words.days)
         }
     }
 
-    private val compassLabels = listOf(
-        "N", "NNO", "NO", "ONO", "O", "OSO", "SO", "SSO",
-        "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW",
-    )
-
-    /** Sixteen point compass label for a wind direction in degrees. */
-    fun windDirectionLabel(degrees: Double?): String? {
+    /** Sixteen point compass label for a wind direction in degrees, named in the given language. */
+    fun windDirectionLabel(locale: Locale, degrees: Double?): String? {
         if (degrees == null || degrees.isNaN()) return null
         val normalized = ((degrees % 360.0) + 360.0) % 360.0
-        val index = (((normalized + 11.25) % 360.0) / 22.5).toInt() % compassLabels.size
-        return compassLabels[index]
+        val index = (((normalized + 11.25) % 360.0) / 22.5).toInt() % 16
+        return patterns(locale).compassLabels[index]
     }
 
-    /** Wind direction as label and degrees, for example "SW (225\u00B0)". */
-    fun windDirection(degrees: Double?): String {
-        val label = windDirectionLabel(degrees) ?: return MISSING
-        return "$label (${integerFormat.format(round(degrees!!))}\u00B0)"
+    /** Wind direction as label and degrees, for example "SW (225\u00B0)" or "SW (225\u00B0)". */
+    fun windDirection(locale: Locale, degrees: Double?): String {
+        val label = windDirectionLabel(locale, degrees) ?: return MISSING
+        return "$label (${patterns(locale).integer.format(round(degrees!!))}\u00B0)"
     }
 
     /**
-     * Rounds to the nearest integer, with exact halves going to the even value, which is what
-     * [integerFormat] does as well. Negative zero is normalised so that -0,4 °C is shown as
-     * "0 °C" instead of "-0 °C".
+     * Rounds to the nearest integer, with exact halves going to the even value, which is what the
+     * integer format of every locale does as well. Negative zero is normalised so that -0,4 \u00B0C
+     * is shown as "0 \u00B0C" instead of "-0 \u00B0C".
      */
     private fun round(value: Double): Double {
         val rounded = kotlin.math.round(value)
         return if (rounded == 0.0) 0.0 else rounded
+    }
+
+    /**
+     * The words formatting itself needs, in one language. [ago] puts them in the order that
+     * language reads: German says "vor 5 Minuten", English says "5 minutes ago". The one/other
+     * pair is the plural rule both languages have.
+     */
+    private class Words(
+        val justNow: String,
+        val yesterday: String,
+        val minute: String,
+        val minutes: String,
+        val hour: String,
+        val hours: String,
+        val day: String,
+        val days: String,
+        val hoursShort: String,
+        val minutesShort: String,
+        private val before: String?,
+        private val after: String?,
+    ) {
+        fun ago(amount: Long, singular: String, plural: String): String {
+            val unit = if (amount == 1L) singular else plural
+            return when {
+                before != null -> "$before $amount $unit"
+                else -> "$amount $unit $after"
+            }
+        }
+    }
+
+    private val germanWords = Words(
+        justNow = "gerade eben",
+        yesterday = "gestern",
+        minute = "Minute",
+        minutes = "Minuten",
+        hour = "Stunde",
+        hours = "Stunden",
+        day = "Tag",
+        days = "Tagen",
+        hoursShort = "h",
+        minutesShort = "min",
+        before = "vor",
+        after = null,
+    )
+
+    private val englishWords = Words(
+        justNow = "just now",
+        yesterday = "yesterday",
+        minute = "minute",
+        minutes = "minutes",
+        hour = "hour",
+        hours = "hours",
+        day = "day",
+        days = "days",
+        hoursShort = "h",
+        minutesShort = "min",
+        before = null,
+        after = "ago",
+    )
+
+    /**
+     * Patterns of one language. The clock and date shapes are written out instead of being looked up
+     * in locale data, because the same output has to come out of a phone, a unit test and a build
+     * server; the separators and the names of days and months *are* taken from the platform.
+     */
+    private class Patterns(locale: Locale) {
+        private val german = locale.language == "de"
+
+        // Explicit patterns keep the clock shape consistent across platform locale data versions.
+        private val hourPattern = when (locale.getUnicodeLocaleType(HOUR_CYCLE_KEY)) {
+            "h11" -> "K"
+            "h12" -> "h"
+            "h23" -> "HH"
+            "h24" -> "kk"
+            else -> if (german) "HH" else "h"
+        }
+        private val dayPeriod = if (hourPattern == "h" || hourPattern == "K") " a" else ""
+        private val timePattern = "$hourPattern:mm$dayPeriod"
+
+        val time: DateTimeFormatter = formatter(timePattern, locale)
+        val hour: DateTimeFormatter = formatter(hourPattern + dayPeriod, locale)
+        val weekdayDate: DateTimeFormatter =
+            formatter(if (german) "EEE, d. MMMM" else "EEE, MMMM d", locale)
+        val longWeekdayDate: DateTimeFormatter =
+            formatter(if (german) "EEEE, d. MMMM" else "EEEE, MMMM d", locale)
+        val weekdayShortDate: DateTimeFormatter =
+            formatter(if (german) "EEE, d. MMM" else "EEE, MMM d", locale)
+        val shortDate: DateTimeFormatter = formatter(if (german) "dd.MM." else "MMM d", locale)
+        val fullDate: DateTimeFormatter =
+            formatter(if (german) "EEEE, d. MMMM yyyy" else "EEEE, MMMM d, yyyy", locale)
+        val dateTime: DateTimeFormatter = formatter(
+            (if (german) "EEEE, d. MMMM yyyy, " else "EEEE, MMMM d, yyyy, ") +
+                timePattern,
+            locale,
+        )
+
+        val integer: java.text.NumberFormat =
+            java.text.NumberFormat.getInstance(locale).apply { maximumFractionDigits = 0 }
+        val oneDecimal: java.text.NumberFormat =
+            java.text.NumberFormat.getInstance(locale).apply { maximumFractionDigits = 1 }
+
+        val words: Words = if (german) germanWords else englishWords
+
+        /** Compass points follow the language: German names east "O", English "E". */
+        val compassLabels: List<String> = if (german) {
+            listOf(
+                "N", "NNO", "NO", "ONO", "O", "OSO", "SO", "SSO",
+                "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW",
+            )
+        } else {
+            listOf(
+                "N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE",
+                "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW",
+            )
+        }
+
+        private fun formatter(pattern: String, locale: Locale): DateTimeFormatter =
+            DateTimeFormatter.ofPattern(pattern, locale)
     }
 }

@@ -36,6 +36,8 @@ import com.example.weatherapp.domain.model.WeatherCondition
 import com.example.weatherapp.ui.components.DetailRow
 import com.example.weatherapp.ui.components.InfoNote
 import com.example.weatherapp.ui.components.WeatherIcon
+import com.example.weatherapp.ui.localization.appLocale
+import com.example.weatherapp.ui.localization.AppWindowLanguageScope
 import com.example.weatherapp.ui.weather.descriptionRes
 import com.example.weatherapp.ui.weather.explanationRes
 import com.example.weatherapp.ui.weather.labelRes
@@ -91,6 +93,7 @@ private fun HourChip(
 ) {
     val hour = entry.hour
     val isCurrent = entry.isCurrent
+    val locale = appLocale()
     val shape = RoundedCornerShape(18.dp)
     Surface(
         modifier = Modifier
@@ -116,9 +119,9 @@ private fun HourChip(
                 // The UTC offset is only shown for clock times that occur twice in the window,
                 // which happens when a daylight saving transition repeats a local hour.
                 text = if (entry.ambiguousClockTime) {
-                    WeatherFormatter.clockTimeWithOffset(hour.instant, hour.timeZone)
+                    WeatherFormatter.clockTimeWithOffset(locale, hour.instant, hour.timeZone)
                 } else {
-                    WeatherFormatter.clockTime(hour.localDateTime)
+                    WeatherFormatter.clockTime(locale, hour.localDateTime)
                 },
                 style = MaterialTheme.typography.labelLarge,
                 color = if (isCurrent) {
@@ -137,15 +140,15 @@ private fun HourChip(
             )
             Spacer(Modifier.height(6.dp))
             Text(
-                text = WeatherFormatter.temperature(hour.temperatureCelsius),
+                text = WeatherFormatter.temperature(locale, hour.temperatureCelsius),
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onSurface,
             )
             Spacer(Modifier.height(4.dp))
             Text(
                 text = hour.precipitationProbabilityPercent
-                    ?.let { WeatherFormatter.percent(it) }
-                    ?: WeatherFormatter.millimetres(hour.precipitationMillimetres),
+                    ?.let { WeatherFormatter.percent(locale, it) }
+                    ?: WeatherFormatter.millimetres(locale, hour.precipitationMillimetres),
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
@@ -189,10 +192,13 @@ private fun DayLabelLine(
 
 /** "Heute", "Morgen" or the weekday of a day that starts inside the hourly window. */
 @Composable
-private fun dayLabel(relation: HourlyDayRelation, date: LocalDate): String = when (relation) {
-    HourlyDayRelation.TODAY -> stringResource(R.string.hourly_day_today)
-    HourlyDayRelation.TOMORROW -> stringResource(R.string.tomorrow)
-    HourlyDayRelation.LATER -> WeatherFormatter.weekday(date)
+private fun dayLabel(relation: HourlyDayRelation, date: LocalDate): String {
+    val locale = appLocale()
+    return when (relation) {
+        HourlyDayRelation.TODAY -> stringResource(R.string.hourly_day_today)
+        HourlyDayRelation.TOMORROW -> stringResource(R.string.tomorrow)
+        HourlyDayRelation.LATER -> WeatherFormatter.weekday(locale, date)
+    }
 }
 
 /** Bottom sheet with every available value of a single forecast hour. */
@@ -203,113 +209,116 @@ fun HourlyDetailSheet(
     onDismiss: () -> Unit,
 ) {
     val hour = entry.hour
+    val locale = appLocale()
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = false)
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         containerColor = MaterialTheme.colorScheme.surface,
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 24.dp)
-                .padding(bottom = 28.dp),
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                WeatherIcon(
-                    condition = hour.condition,
-                    precipitation = hour.precipitationStyle,
-                    windWarning = hour.windWarning,
-                    size = 46.dp,
+        AppWindowLanguageScope {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 24.dp)
+                    .padding(bottom = 28.dp),
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    WeatherIcon(
+                        condition = hour.condition,
+                        precipitation = hour.precipitationStyle,
+                        windWarning = hour.windWarning,
+                        size = 46.dp,
+                    )
+                    Spacer(Modifier.width(14.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = stringResource(R.string.hourly_details_title),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                        Text(
+                            text = WeatherFormatter.weekdayAndDate(locale, hour.localDate) + " · " +
+                                if (entry.ambiguousClockTime) {
+                                    WeatherFormatter.clockTimeWithOffset(locale, hour.instant, hour.timeZone)
+                                } else {
+                                    WeatherFormatter.clockTime(locale, hour.localDateTime)
+                                },
+                            style = MaterialTheme.typography.titleLarge,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Text(
+                            text = stringResource(
+                                (hour.condition ?: WeatherCondition.UNKNOWN).descriptionRes(),
+                            ),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+                Spacer(Modifier.height(12.dp))
+                DetailRow(
+                    label = stringResource(R.string.detail_temperature),
+                    value = WeatherFormatter.temperature(locale, hour.temperatureCelsius),
+                    emphasizeValue = true,
                 )
-                Spacer(Modifier.width(14.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = stringResource(R.string.hourly_details_title),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.primary,
-                    )
-                    Text(
-                        text = WeatherFormatter.weekdayAndDate(hour.localDate) + " · " +
-                            if (entry.ambiguousClockTime) {
-                                WeatherFormatter.clockTimeWithOffset(hour.instant, hour.timeZone)
-                            } else {
-                                WeatherFormatter.clockTime(hour.localDateTime)
-                            },
-                        style = MaterialTheme.typography.titleLarge,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Text(
+                DetailRow(
+                    label = stringResource(R.string.detail_feels_like),
+                    value = WeatherFormatter.temperature(locale, hour.apparentTemperatureCelsius),
+                )
+                DetailRow(
+                    label = stringResource(R.string.detail_precipitation_probability),
+                    value = WeatherFormatter.percent(locale, hour.precipitationProbabilityPercent),
+                )
+                DetailRow(
+                    label = stringResource(R.string.detail_precipitation),
+                    value = WeatherFormatter.millimetres(locale, hour.precipitationMillimetres),
+                )
+                DetailRow(
+                    label = stringResource(R.string.detail_humidity),
+                    value = WeatherFormatter.percent(locale, hour.relativeHumidityPercent),
+                )
+                DetailRow(
+                    label = stringResource(R.string.detail_cloud_cover),
+                    value = WeatherFormatter.percent(locale, hour.cloudCoverPercent),
+                )
+                DetailRow(
+                    label = stringResource(R.string.detail_wind),
+                    value = WeatherFormatter.windSpeed(locale, hour.windSpeedKilometresPerHour),
+                )
+                DetailRow(
+                    label = stringResource(R.string.detail_wind_direction),
+                    value = WeatherFormatter.windDirection(locale, hour.windDirectionDegrees),
+                )
+                DetailRow(
+                    label = stringResource(R.string.detail_wind_gusts),
+                    value = WeatherFormatter.windSpeed(locale, hour.windGustsKilometresPerHour),
+                )
+                DetailRow(
+                    label = stringResource(R.string.detail_pressure),
+                    value = WeatherFormatter.pressure(locale, hour.pressureHectopascal),
+                )
+                // Names the measured value the warning is based on, so gusts are never read as
+                // sustained wind and the warning never relies on its colour alone.
+                if (hour.windWarning.isWarning) {
+                    Spacer(Modifier.height(10.dp))
+                    InfoNote(
                         text = stringResource(
-                            (hour.condition ?: WeatherCondition.UNKNOWN).descriptionRes(),
+                            hour.windWarning.explanationRes(),
+                            WeatherFormatter.windSpeed(locale, hour.windSpeedKilometresPerHour),
+                            WeatherFormatter.windSpeed(locale, hour.windGustsKilometresPerHour),
                         ),
-                        style = MaterialTheme.typography.bodyMedium,
+                        accentColor = MaterialTheme.colorScheme.onSurface,
+                    )
+                    Text(
+                        text = stringResource(hour.windWarning.labelRes()),
+                        style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 6.dp),
                     )
                 }
-            }
-            Spacer(Modifier.height(12.dp))
-            DetailRow(
-                label = stringResource(R.string.detail_temperature),
-                value = WeatherFormatter.temperature(hour.temperatureCelsius),
-                emphasizeValue = true,
-            )
-            DetailRow(
-                label = stringResource(R.string.detail_feels_like),
-                value = WeatherFormatter.temperature(hour.apparentTemperatureCelsius),
-            )
-            DetailRow(
-                label = stringResource(R.string.detail_precipitation_probability),
-                value = WeatherFormatter.percent(hour.precipitationProbabilityPercent),
-            )
-            DetailRow(
-                label = stringResource(R.string.detail_precipitation),
-                value = WeatherFormatter.millimetres(hour.precipitationMillimetres),
-            )
-            DetailRow(
-                label = stringResource(R.string.detail_humidity),
-                value = WeatherFormatter.percent(hour.relativeHumidityPercent),
-            )
-            DetailRow(
-                label = stringResource(R.string.detail_cloud_cover),
-                value = WeatherFormatter.percent(hour.cloudCoverPercent),
-            )
-            DetailRow(
-                label = stringResource(R.string.detail_wind),
-                value = WeatherFormatter.windSpeed(hour.windSpeedKilometresPerHour),
-            )
-            DetailRow(
-                label = stringResource(R.string.detail_wind_direction),
-                value = WeatherFormatter.windDirection(hour.windDirectionDegrees),
-            )
-            DetailRow(
-                label = stringResource(R.string.detail_wind_gusts),
-                value = WeatherFormatter.windSpeed(hour.windGustsKilometresPerHour),
-            )
-            DetailRow(
-                label = stringResource(R.string.detail_pressure),
-                value = WeatherFormatter.pressure(hour.pressureHectopascal),
-            )
-            // Names the measured value the warning is based on, so gusts are never read as
-            // sustained wind and the warning never relies on its colour alone.
-            if (hour.windWarning.isWarning) {
-                Spacer(Modifier.height(10.dp))
-                InfoNote(
-                    text = stringResource(
-                        hour.windWarning.explanationRes(),
-                        WeatherFormatter.windSpeed(hour.windSpeedKilometresPerHour),
-                        WeatherFormatter.windSpeed(hour.windGustsKilometresPerHour),
-                    ),
-                    accentColor = MaterialTheme.colorScheme.onSurface,
-                )
-                Text(
-                    text = stringResource(hour.windWarning.labelRes()),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(top = 6.dp),
-                )
             }
         }
     }

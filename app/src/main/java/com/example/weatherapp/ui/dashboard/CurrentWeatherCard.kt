@@ -27,6 +27,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.weatherapp.R
@@ -37,6 +39,7 @@ import com.example.weatherapp.domain.model.SavedLocation
 import com.example.weatherapp.domain.model.WindWarning
 import com.example.weatherapp.ui.components.StackedDetail
 import com.example.weatherapp.ui.components.WeatherIcon
+import com.example.weatherapp.ui.localization.appLocale
 import com.example.weatherapp.ui.theme.FavoriteStarGold
 import com.example.weatherapp.ui.theme.HeaderWindIndicatorColors
 import com.example.weatherapp.ui.theme.OnHeader
@@ -93,6 +96,7 @@ fun CurrentWeatherCard(
 ) {
     val condition = current?.condition
     val gradient = headerGradient(condition, current?.isDay)
+    val locale = appLocale()
     Card(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(28.dp),
@@ -137,7 +141,7 @@ fun CurrentWeatherCard(
                     }
                     when (status) {
                         WeatherCardStatus.READY -> Text(
-                            text = dataInstant?.let { WeatherFormatter.fullDateTime(it, zoneId) }
+                            text = dataInstant?.let { WeatherFormatter.fullDateTime(locale, it, zoneId) }
                                 ?: stringResource(R.string.observation_time_unknown),
                             style = MaterialTheme.typography.labelMedium,
                             color = OnHeaderMuted,
@@ -186,7 +190,7 @@ fun CurrentWeatherCard(
 
             Row(verticalAlignment = Alignment.Bottom) {
                 Text(
-                    text = WeatherFormatter.temperature(current?.temperatureCelsius),
+                    text = WeatherFormatter.temperature(locale, current?.temperatureCelsius),
                     style = MaterialTheme.typography.displayLarge,
                     color = OnHeader,
                 )
@@ -206,19 +210,29 @@ fun CurrentWeatherCard(
                     Text(
                         text = stringResource(
                             R.string.feels_like_value,
-                            WeatherFormatter.temperature(current?.apparentTemperatureCelsius),
+                            WeatherFormatter.temperature(locale, current?.apparentTemperatureCelsius),
                         ),
                         style = MaterialTheme.typography.bodyMedium,
                         color = OnHeaderMuted,
                     )
                     if (todayMin != null || todayMax != null) {
+                        // On screen the pair keeps its short slash form; spoken, the two values are
+                        // named as minimum and maximum so the slash is never read out as a value.
+                        val range = WeatherFormatter.temperatureRange(locale, todayMin, todayMax)
+                        val spokenRange = if (todayMin != null && todayMax != null) {
+                            stringResource(
+                                R.string.min_max_today_accessibility,
+                                WeatherFormatter.temperatureValue(locale, minOf(todayMin, todayMax)),
+                                WeatherFormatter.temperatureValue(locale, maxOf(todayMin, todayMax)),
+                            )
+                        } else {
+                            stringResource(R.string.temperature_range_accessibility_single, range)
+                        }
                         Text(
-                            text = stringResource(
-                                R.string.min_max_today,
-                                WeatherFormatter.temperatureRange(todayMin, todayMax),
-                            ),
+                            text = stringResource(R.string.min_max_today, range),
                             style = MaterialTheme.typography.bodyMedium,
                             color = OnHeaderMuted,
+                            modifier = Modifier.semantics { contentDescription = spokenRange },
                         )
                     }
                 }
@@ -237,22 +251,22 @@ fun CurrentWeatherCard(
             ) {
                 HeaderDetailRow(
                     firstLabel = stringResource(R.string.detail_humidity),
-                    firstValue = WeatherFormatter.percent(current?.relativeHumidityPercent),
+                    firstValue = WeatherFormatter.percent(locale, current?.relativeHumidityPercent),
                     secondLabel = stringResource(R.string.detail_precipitation),
-                    secondValue = WeatherFormatter.millimetres(current?.precipitationMillimetres),
+                    secondValue = WeatherFormatter.millimetres(locale, current?.precipitationMillimetres),
                 )
                 HeaderDetailRow(
                     firstLabel = stringResource(R.string.detail_wind),
-                    firstValue = WeatherFormatter.windSpeed(current?.windSpeedKilometresPerHour) + " " +
-                        WeatherFormatter.windDirectionLabel(current?.windDirectionDegrees).orEmpty(),
+                    firstValue = WeatherFormatter.windSpeed(locale, current?.windSpeedKilometresPerHour) + " " +
+                        WeatherFormatter.windDirectionLabel(locale, current?.windDirectionDegrees).orEmpty(),
                     secondLabel = stringResource(R.string.detail_wind_gusts),
-                    secondValue = WeatherFormatter.windSpeed(current?.windGustsKilometresPerHour),
+                    secondValue = WeatherFormatter.windSpeed(locale, current?.windGustsKilometresPerHour),
                 )
                 HeaderDetailRow(
                     firstLabel = stringResource(R.string.detail_cloud_cover),
-                    firstValue = WeatherFormatter.percent(current?.cloudCoverPercent),
+                    firstValue = WeatherFormatter.percent(locale, current?.cloudCoverPercent),
                     secondLabel = stringResource(R.string.detail_pressure),
-                    secondValue = WeatherFormatter.pressure(current?.pressureHectopascal),
+                    secondValue = WeatherFormatter.pressure(locale, current?.pressureHectopascal),
                 )
             }
         }

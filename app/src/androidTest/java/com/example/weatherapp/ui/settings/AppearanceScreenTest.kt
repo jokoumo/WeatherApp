@@ -4,16 +4,18 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.isSelected
+import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.platform.app.InstrumentationRegistry
 import com.example.weatherapp.R
+import com.example.weatherapp.domain.model.AppLanguage
 import com.example.weatherapp.domain.model.ThemeMode
 import com.example.weatherapp.domain.model.resolveDarkTheme
+import com.example.weatherapp.testing.setContentInGerman
+import com.example.weatherapp.testing.testContext
 import com.example.weatherapp.ui.theme.WeatherAppTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
@@ -31,7 +33,7 @@ class AppearanceScreenTest {
     @get:Rule
     val composeRule = createComposeRule()
 
-    private val context get() = InstrumentationRegistry.getInstrumentation().targetContext
+    private val context get() = testContext(AppLanguage.GERMAN)
 
     private val systemLabel get() = context.getString(R.string.theme_mode_system)
     private val lightLabel get() = context.getString(R.string.theme_mode_light)
@@ -42,7 +44,7 @@ class AppearanceScreenTest {
         persistenceFailed: Boolean = false,
         onSelect: (ThemeMode) -> Unit = {},
     ) {
-        composeRule.setContent {
+        composeRule.setContentInGerman {
             WeatherAppTheme {
                 AppearanceScreen(
                     selectedMode = selected,
@@ -133,7 +135,7 @@ class AppearanceScreenTest {
     @Test
     fun storedModeDecidesTheColourScheme() {
         val backgrounds = mutableListOf<Color>()
-        composeRule.setContent {
+        composeRule.setContentInGerman {
             WeatherAppTheme(darkTheme = ThemeMode.LIGHT.resolveDarkTheme(systemInDarkTheme = true)) {
                 backgrounds += MaterialTheme.colorScheme.background
             }

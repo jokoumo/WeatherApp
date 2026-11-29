@@ -40,7 +40,9 @@ import com.example.weatherapp.domain.buildDayPeriodForecasts
 import com.example.weatherapp.domain.model.HourlyWeather
 import com.example.weatherapp.domain.model.WeatherCondition
 import com.example.weatherapp.ui.components.StackedDetail
+import com.example.weatherapp.ui.localization.AppWindowLanguageScope
 import com.example.weatherapp.ui.components.WeatherIcon
+import com.example.weatherapp.ui.localization.appLocale
 import com.example.weatherapp.ui.weather.descriptionRes
 import com.example.weatherapp.ui.weather.explanationRes
 import com.example.weatherapp.ui.weather.shortDescriptionRes
@@ -67,6 +69,7 @@ fun DayForecastDetailSheet(
     onDismiss: () -> Unit,
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val locale = appLocale()
     val periods = remember(hours, date, zone) { buildDayPeriodForecasts(hours, date, zone) }
 
     ModalBottomSheet(
@@ -74,49 +77,51 @@ fun DayForecastDetailSheet(
         sheetState = sheetState,
         containerColor = MaterialTheme.colorScheme.surface,
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 24.dp)
-                .padding(bottom = 28.dp),
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = stringResource(R.string.day_details_title),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.primary,
-                    )
-                    Text(
-                        text = WeatherFormatter.fullWeekdayAndDate(date),
-                        style = MaterialTheme.typography.titleLarge,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-                // Explicit 48 dp box, the same touch target the rest of the app uses.
-                IconButton(onClick = onDismiss, modifier = Modifier.size(48.dp)) {
-                    Icon(
-                        imageVector = Icons.Default.Close,
-                        contentDescription = stringResource(R.string.action_close),
-                    )
-                }
-            }
-            Spacer(Modifier.height(8.dp))
-            // The four cards are taller than a small screen, so the content scrolls while the
-            // sheet itself stays open; every period therefore stays reachable.
+        AppWindowLanguageScope {
             Column(
-                modifier = Modifier.verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 24.dp)
+                    .padding(bottom = 28.dp),
             ) {
-                periods.forEach { period -> DayPeriodCard(period = period, zone = zone) }
-                Text(
-                    text = stringResource(R.string.day_period_footnote),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(top = 4.dp),
-                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = stringResource(R.string.day_details_title),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                        Text(
+                            text = WeatherFormatter.fullWeekdayAndDate(locale, date),
+                            style = MaterialTheme.typography.titleLarge,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    // Explicit 48 dp box, the same touch target the rest of the app uses.
+                    IconButton(onClick = onDismiss, modifier = Modifier.size(48.dp)) {
+                        Icon(
+                            imageVector = Icons.Default.Close,
+                            contentDescription = stringResource(R.string.action_close),
+                        )
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+                // The four cards are taller than a small screen, so the content scrolls while the
+                // sheet itself stays open; every period therefore stays reachable.
+                Column(
+                    modifier = Modifier.verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    periods.forEach { period -> DayPeriodCard(period = period, zone = zone) }
+                    Text(
+                        text = stringResource(R.string.day_period_footnote),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 4.dp),
+                    )
+                }
             }
         }
     }
@@ -125,6 +130,7 @@ fun DayForecastDetailSheet(
 /** One period: name and time range, symbol with condition and temperatures, then the values. */
 @Composable
 private fun DayPeriodCard(period: DayPeriodForecast, zone: ZoneId) {
+    val locale = appLocale()
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(18.dp),
@@ -146,8 +152,8 @@ private fun DayPeriodCard(period: DayPeriodForecast, zone: ZoneId) {
                 Text(
                     text = stringResource(
                         R.string.day_period_time_range,
-                        WeatherFormatter.hour(period.start, zone),
-                        WeatherFormatter.hour(period.end, zone),
+                        WeatherFormatter.hour(locale, period.start, zone),
+                        WeatherFormatter.hour(locale, period.end, zone),
                     ),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -176,7 +182,7 @@ private fun DayPeriodCard(period: DayPeriodForecast, zone: ZoneId) {
                             R.string.content_description_day_period,
                             stringResource(period.period.labelRes()),
                             stringResource(shortDescriptionRes(condition, period.precipitationStyle)),
-                            WeatherFormatter.temperatureRange(
+                            WeatherFormatter.temperatureRange(locale,
                                 period.minTemperatureCelsius,
                                 period.maxTemperatureCelsius,
                             ),
@@ -211,7 +217,7 @@ private fun DayPeriodCard(period: DayPeriodForecast, zone: ZoneId) {
                 }
                 Spacer(Modifier.width(12.dp))
                 Text(
-                    text = WeatherFormatter.temperatureRange(
+                    text = WeatherFormatter.temperatureRange(locale,
                         period.minTemperatureCelsius,
                         period.maxTemperatureCelsius,
                     ),
@@ -223,13 +229,13 @@ private fun DayPeriodCard(period: DayPeriodForecast, zone: ZoneId) {
             Spacer(Modifier.height(12.dp))
             val details = listOf(
                 stringResource(R.string.day_period_precipitation_probability) to
-                    WeatherFormatter.percent(period.maxPrecipitationProbabilityPercent),
+                    WeatherFormatter.percent(locale, period.maxPrecipitationProbabilityPercent),
                 stringResource(R.string.day_period_precipitation) to
-                    WeatherFormatter.millimetres(period.precipitationMillimetres),
+                    WeatherFormatter.millimetres(locale, period.precipitationMillimetres),
                 stringResource(R.string.day_period_wind_average) to
-                    WeatherFormatter.windSpeed(period.averageWindSpeedKilometresPerHour),
+                    WeatherFormatter.windSpeed(locale, period.averageWindSpeedKilometresPerHour),
                 stringResource(R.string.day_period_wind_gusts) to
-                    WeatherFormatter.windSpeed(period.maximumWindGustsKilometresPerHour),
+                    WeatherFormatter.windSpeed(locale, period.maximumWindGustsKilometresPerHour),
             )
             // Four columns side by side at the normal system font size. With a large system font
             // the same four values are laid out as two rows of two, so a column never becomes so
@@ -256,8 +262,8 @@ private fun DayPeriodCard(period: DayPeriodForecast, zone: ZoneId) {
                 Text(
                     text = stringResource(
                         period.windWarning.explanationRes(),
-                        WeatherFormatter.windSpeed(period.maximumWindSpeedKilometresPerHour),
-                        WeatherFormatter.windSpeed(period.maximumWindGustsKilometresPerHour),
+                        WeatherFormatter.windSpeed(locale, period.maximumWindSpeedKilometresPerHour),
+                        WeatherFormatter.windSpeed(locale, period.maximumWindGustsKilometresPerHour),
                     ),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,

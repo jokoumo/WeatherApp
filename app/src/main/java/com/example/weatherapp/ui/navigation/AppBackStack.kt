@@ -13,6 +13,10 @@ enum class AppDestination {
     LOCATIONS,
     SETTINGS,
     APPEARANCE,
+
+    /** Language selection, opened from the settings page. */
+    LANGUAGE,
+
     ABOUT,
     LICENSE,
 

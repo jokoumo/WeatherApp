@@ -14,6 +14,7 @@ import com.example.weatherapp.ui.weather.weatherIconRes
 import com.example.weatherapp.widget.WidgetData
 import java.time.LocalDate
 import java.time.ZoneId
+import java.util.Locale
 
 /**
  * Weather of the next four day periods, ready to be drawn.
@@ -33,7 +34,7 @@ data class PeriodWidgetContent(
 /**
  * One period card.
  *
- * The German wording stays in resources ([period] and [conditionLabelRes] are keys, not text) and
+ * The wording stays in resources ([period] and [conditionLabelRes] are keys, not text) and
  * the day a card belongs to is expressed as [dayRelation] plus the formatted weekday. That is what
  * lets a test assert "at 03:00 the first card is the night that began yesterday" without comparing
  * translated sentences. A value the forecast never reported stays null and renders as the en dash.
@@ -63,7 +64,7 @@ data class PeriodCard(
  * "Now" is [WidgetData.now] - the instant the data was loaded - so one render answers one question
  * and the four periods cannot disagree with the values shown next to them.
  */
-fun buildPeriodWidgetContent(data: WidgetData?): PeriodWidgetContent {
+fun buildPeriodWidgetContent(locale: Locale, data: WidgetData?): PeriodWidgetContent {
     val location = data?.location
         ?: return PeriodWidgetContent(state = WidgetState.NO_LOCATION, locationName = "")
 
@@ -72,7 +73,7 @@ fun buildPeriodWidgetContent(data: WidgetData?): PeriodWidgetContent {
         return PeriodWidgetContent(
             state = if (data.awaitingFirstForecast) WidgetState.LOADING else WidgetState.NO_DATA,
             locationName = location.name,
-            updatedAgo = data.updatedAgoOrNull(),
+            updatedAgo = data.updatedAgoOrNull(locale),
         )
     }
 
@@ -83,8 +84,8 @@ fun buildPeriodWidgetContent(data: WidgetData?): PeriodWidgetContent {
     return PeriodWidgetContent(
         state = WidgetState.READY,
         locationName = location.name,
-        updatedAgo = data.updatedAgoOrNull(),
-        periods = periods.map { rolling -> toPeriodCard(rolling, today, zone) },
+        updatedAgo = data.updatedAgoOrNull(locale),
+        periods = periods.map { rolling -> toPeriodCard(rolling, today, zone, locale) },
     )
 }
 
@@ -93,7 +94,7 @@ fun buildPeriodWidgetContent(data: WidgetData?): PeriodWidgetContent {
  *
  * [PeriodCard.precipitationProbabilityPercent] is the **maximum** hourly probability inside the
  * period, which is exactly what [com.example.weatherapp.domain.DayPeriodForecast] reports; the layout
- * labels it "Max. Regenw." and never presents it as the chance of rain at some point during the
+ * labels it as a maximum and never presents it as the chance of rain at some point during the
  * whole period. A period the hourly series does not cover keeps [PeriodCard.hasData] false so the
  * card can say so instead of drawing zeros.
  */
@@ -101,6 +102,7 @@ private fun toPeriodCard(
     rolling: RollingDayPeriod,
     today: LocalDate,
     zone: ZoneId,
+    locale: Locale,
 ): PeriodCard {
     val forecast = rolling.forecast
     val condition = forecast.representativeCondition
@@ -108,12 +110,13 @@ private fun toPeriodCard(
     return PeriodCard(
         period = rolling.slot.period,
         dayRelation = dayRelationOf(rolling.slot.date, today),
-        weekdayLabel = WeatherFormatter.weekday(rolling.slot.date),
-        startHour = WeatherFormatter.hour(forecast.start, zone),
-        endHour = WeatherFormatter.hour(forecast.end, zone),
+        weekdayLabel = WeatherFormatter.weekday(locale, rolling.slot.date),
+        startHour = WeatherFormatter.hour(locale, forecast.start, zone),
+        endHour = WeatherFormatter.hour(locale, forecast.end, zone),
         iconRes = weatherIconRes(condition, style),
         conditionLabelRes = shortDescriptionRes(condition, style),
         temperatureRange = WeatherFormatter.temperatureRange(
+            locale,
             forecast.minTemperatureCelsius,
             forecast.maxTemperatureCelsius,
         ),
@@ -149,8 +152,8 @@ fun DayPeriod.labelRes(): Int = when (this) {
  * chance of rain at some point during the period - and the layout labels it that way. A period with
  * neither value returns null, and the line is left out instead of printing two dashes.
  */
-fun PeriodCard.precipitationSummary(): String? =
+fun PeriodCard.precipitationSummary(locale: Locale): String? =
     listOfNotNull(
-        precipitationProbabilityPercent?.let { WeatherFormatter.percent(it) },
-        precipitationMillimetres?.let { WeatherFormatter.millimetres(it) },
+        precipitationProbabilityPercent?.let { WeatherFormatter.percent(locale, it) },
+        precipitationMillimetres?.let { WeatherFormatter.millimetres(locale, it) },
     ).takeIf { it.isNotEmpty() }?.joinToString(" · ")

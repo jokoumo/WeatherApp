@@ -2,7 +2,9 @@ package com.example.weatherapp.testing
 
 import com.example.weatherapp.data.local.CachedForecast
 import com.example.weatherapp.data.local.ForecastCacheStore
+import com.example.weatherapp.data.local.LanguageStore
 import com.example.weatherapp.data.local.SettingsStore
+import com.example.weatherapp.data.local.SystemLocaleSync
 import com.example.weatherapp.data.local.ThemeStore
 import com.example.weatherapp.data.remote.OpenMeteoForecastApi
 import com.example.weatherapp.data.remote.OpenMeteoGeocodingApi
@@ -12,6 +14,7 @@ import com.example.weatherapp.data.remote.dto.ForecastResponseDto
 import com.example.weatherapp.data.remote.dto.GeocoderResultDto
 import com.example.weatherapp.data.remote.dto.GeocodingResponseDto
 import com.example.weatherapp.data.remote.dto.HourlyDto
+import com.example.weatherapp.domain.model.AppLanguage
 import com.example.weatherapp.domain.model.LocationSettings
 import com.example.weatherapp.domain.model.SavedLocation
 import com.example.weatherapp.domain.model.ThemeMode
@@ -268,6 +271,53 @@ class FakeThemeStore(
         state.value = mode
         savedModes += mode
         return true
+    }
+}
+
+/**
+ * In-memory language store. A null [initial] is the state of an installation that has no language
+ * yet: a first start, or one that was upgraded from a version without the language key. [failSave]
+ * simulates a preferences file that cannot be written.
+ */
+class FakeLanguageStore(
+    initial: AppLanguage? = null,
+    private val failSave: Boolean = false,
+) : LanguageStore {
+
+    /** Current value, so a test can check what the next start of the app would read back. */
+    val state = MutableStateFlow(initial)
+
+    override val language: Flow<AppLanguage?> = state
+
+    val savedLanguages = mutableListOf<AppLanguage>()
+
+    override suspend fun save(language: AppLanguage): Boolean {
+        if (failSave) return false
+        state.value = language
+        savedLanguages += language
+        return true
+    }
+}
+
+/**
+ * Stands in for the framework mirror of the language. [storedInSystem] is what the per-app language
+ * setting of Android reports - an explicit choice made there shows up here - and [applied] records
+ * every language the app handed to the framework, in order, which is how a test can tell a mirror
+ * write from a plain read.
+ */
+class FakeSystemLocaleSync(
+    private val storedInSystem: AppLanguage? = null,
+    private val processLanguage: AppLanguage = AppLanguage.ENGLISH,
+) : SystemLocaleSync {
+
+    val applied = mutableListOf<AppLanguage>()
+
+    override fun storedInSystem(): AppLanguage? = storedInSystem
+
+    override fun currentProcessLanguage(): AppLanguage = processLanguage
+
+    override fun apply(language: AppLanguage) {
+        applied += language
     }
 }
 

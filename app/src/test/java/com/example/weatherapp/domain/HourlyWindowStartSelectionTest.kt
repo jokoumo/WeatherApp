@@ -12,6 +12,7 @@ import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
 import java.time.temporal.ChronoUnit
+import java.util.Locale
 
 /**
  * Regression tests for the start of the rolling hourly window. The window must begin at the
@@ -65,7 +66,7 @@ class HourlyWindowStartSelectionTest {
         (0 until count).map { start.plus(Duration.ofMinutes(stepMinutes * it)) }
 
     private fun clockTimes(entries: List<HourlyWindowEntry>, zone: ZoneId = berlin): List<String> =
-        entries.map { WeatherFormatter.clockTime(it.hour.instant.atZone(zone).toLocalDateTime()) }
+        entries.map { WeatherFormatter.clockTime(Locale.GERMAN, it.hour.instant.atZone(zone).toLocalDateTime()) }
 
     @Test
     fun `the current interval is the first entry when the payload contains it`() {

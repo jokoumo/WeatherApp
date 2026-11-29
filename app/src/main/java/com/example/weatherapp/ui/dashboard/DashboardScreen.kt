@@ -51,6 +51,7 @@ import com.example.weatherapp.ui.MainUiState
 import com.example.weatherapp.ui.WeatherUiState
 import com.example.weatherapp.ui.components.LoadingPlaceholder
 import com.example.weatherapp.ui.components.SectionHeader
+import com.example.weatherapp.ui.localization.appLocale
 import com.example.weatherapp.ui.messageRes
 import com.example.weatherapp.ui.weather.messageRes
 import java.time.Instant
@@ -219,6 +220,7 @@ private fun WeatherContent(
 ) {
     val zone = weather.timeZone
     val sections = weather.sections
+    val locale = appLocale()
     val status = when {
         weather.hasData -> WeatherCardStatus.READY
         weather.isRefreshing -> WeatherCardStatus.LOADING
@@ -255,7 +257,7 @@ private fun WeatherContent(
             Text(
                 text = stringResource(
                     R.string.last_updated,
-                    WeatherFormatter.relativeTime(fetchedAt, Instant.now()),
+                    WeatherFormatter.relativeTime(locale, fetchedAt, Instant.now()),
                 ),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -266,7 +268,7 @@ private fun WeatherContent(
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         SectionHeader(
             title = stringResource(R.string.section_hourly),
-            note = weather.today?.let { WeatherFormatter.weekdayAndDate(it) },
+            note = weather.today?.let { WeatherFormatter.weekdayAndDate(locale, it) },
         )
         // Keyed by the location so the strip begins again at the current hour after a switch,
         // while a window that only advanced by one hour keeps the position the user scrolled to.

@@ -11,6 +11,7 @@ import com.example.weatherapp.ui.weather.shortDescriptionRes
 import com.example.weatherapp.ui.weather.weatherIconRes
 import com.example.weatherapp.widget.WidgetData
 import java.time.LocalDate
+import java.util.Locale
 
 /** Today, tomorrow and the day after tomorrow, ready to be drawn. */
 data class ThreeDayWidgetContent(
@@ -54,10 +55,10 @@ const val THREE_DAY_COUNT = 3
  * A day with neither value returns null and the layout leaves the line out instead of printing a pair
  * of dashes.
  */
-fun DayRow.precipitationSummary(): String? =
+fun DayRow.precipitationSummary(locale: Locale): String? =
     listOfNotNull(
-        precipitationProbabilityPercent?.let { WeatherFormatter.percent(it) },
-        precipitationMillimetres?.let { WeatherFormatter.millimetres(it) },
+        precipitationProbabilityPercent?.let { WeatherFormatter.percent(locale, it) },
+        precipitationMillimetres?.let { WeatherFormatter.millimetres(locale, it) },
     ).takeIf { it.isNotEmpty() }?.joinToString(" · ")
 
 
@@ -69,7 +70,7 @@ fun DayRow.precipitationSummary(): String? =
  * days when that city has midnight, not when the phone does. A day the response does not cover keeps
  * its row and reports [DayRow.hasData] false, so the layout does not silently lose a day.
  */
-fun buildThreeDayWidgetContent(data: WidgetData?): ThreeDayWidgetContent {
+fun buildThreeDayWidgetContent(locale: Locale, data: WidgetData?): ThreeDayWidgetContent {
     val location = data?.location
         ?: return ThreeDayWidgetContent(state = WidgetState.NO_LOCATION, locationName = "")
 
@@ -78,7 +79,7 @@ fun buildThreeDayWidgetContent(data: WidgetData?): ThreeDayWidgetContent {
         return ThreeDayWidgetContent(
             state = if (data.awaitingFirstForecast) WidgetState.LOADING else WidgetState.NO_DATA,
             locationName = location.name,
-            updatedAgo = data.updatedAgoOrNull(),
+            updatedAgo = data.updatedAgoOrNull(locale),
         )
     }
 
@@ -90,24 +91,25 @@ fun buildThreeDayWidgetContent(data: WidgetData?): ThreeDayWidgetContent {
     return ThreeDayWidgetContent(
         state = WidgetState.READY,
         locationName = location.name,
-        updatedAgo = data.updatedAgoOrNull(),
+        updatedAgo = data.updatedAgoOrNull(locale),
         days = (0 until THREE_DAY_COUNT).map { offset ->
-            toDayRow(byDate[today.plusDays(offset.toLong())], today.plusDays(offset.toLong()), today)
+            toDayRow(byDate[today.plusDays(offset.toLong())], today.plusDays(offset.toLong()), today, locale)
         },
     )
 }
 
-private fun toDayRow(daily: DailyWeather?, date: LocalDate, today: LocalDate): DayRow {
+private fun toDayRow(daily: DailyWeather?, date: LocalDate, today: LocalDate, locale: Locale): DayRow {
     val condition = daily?.condition
     val style = daily?.precipitationStyle ?: PrecipitationStyle.NONE
     return DayRow(
         date = date,
         dayRelation = dayRelationOf(date, today),
-        weekdayLabel = WeatherFormatter.weekday(date),
-        shortDate = WeatherFormatter.shortDate(date),
+        weekdayLabel = WeatherFormatter.weekday(locale, date),
+        shortDate = WeatherFormatter.shortDate(locale, date),
         iconRes = weatherIconRes(condition, style),
         conditionLabelRes = shortDescriptionRes(condition, style),
         temperatureRange = WeatherFormatter.temperatureRange(
+            locale,
             daily?.minTemperatureCelsius,
             daily?.maxTemperatureCelsius,
         ),

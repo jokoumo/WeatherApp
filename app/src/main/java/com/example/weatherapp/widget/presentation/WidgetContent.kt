@@ -5,6 +5,7 @@ import com.example.weatherapp.R
 import com.example.weatherapp.domain.WeatherFormatter
 import com.example.weatherapp.widget.WidgetData
 import java.time.LocalDate
+import java.util.Locale
 
 /**
  * What a widget knows about its data.
@@ -30,7 +31,7 @@ enum class WidgetState {
 /** How the day a widget row belongs to relates to today in the location's own time zone. */
 enum class WidgetDayRelation { TODAY, TOMORROW, DAY_AFTER, OTHER }
 
-/** German label of such a day, resolved through string resources; later days keep the weekday. */
+/** Label of such a day, resolved through string resources; later days keep the weekday. */
 @StringRes
 fun WidgetDayRelation.labelRes(): Int? = when (this) {
     WidgetDayRelation.TODAY -> R.string.widget_day_today
@@ -55,8 +56,8 @@ fun dayRelationOf(date: LocalDate, today: LocalDate): WidgetDayRelation = when {
  * answered by [WidgetData.isProbablyOutdated] - the same threshold the app itself uses - so a widget
  * and a screen never disagree about the same cached response.
  */
-fun WidgetData.updatedAgoOrNull(): String? =
-    fetchedAt?.let { WeatherFormatter.relativeTime(it, now) }
+fun WidgetData.updatedAgoOrNull(locale: Locale): String? =
+    fetchedAt?.let { WeatherFormatter.relativeTime(locale, it, now) }
 
 /** Placeholder used everywhere a value was never reported; matches the app's own en dash. */
 const val WIDGET_MISSING_VALUE = "\u2013"

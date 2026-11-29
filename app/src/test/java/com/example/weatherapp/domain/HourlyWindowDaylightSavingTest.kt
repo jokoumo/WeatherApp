@@ -11,6 +11,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.ZoneOffset
+import java.util.Locale
 
 /**
  * Rolling-window behaviour around daylight saving transitions and in zones with fractional UTC
@@ -67,7 +68,7 @@ class HourlyWindowDaylightSavingTest {
     }
 
     private fun label(entry: HourlyWindowEntry): String =
-        WeatherFormatter.clockTime(entry.hour.localDateTime)
+        WeatherFormatter.clockTime(Locale.GERMAN, entry.hour.localDateTime)
 
     @Test
     fun `the autumn transition keeps both occurrences of a repeated clock time apart`() {
@@ -88,7 +89,7 @@ class HourlyWindowDaylightSavingTest {
         assertTrue(twoHourEntries.all { it.ambiguousClockTime })
         assertEquals(
             listOf("02:00 +02", "02:00 +01"),
-            twoHourEntries.map { WeatherFormatter.clockTimeWithOffset(it.hour.instant, zone) },
+            twoHourEntries.map { WeatherFormatter.clockTimeWithOffset(Locale.GERMAN, it.hour.instant, zone) },
         )
         assertEquals(LocalDate.of(2026, 10, 25), twoHourEntries[0].hour.localDate)
         assertEquals(LocalDate.of(2026, 10, 25), twoHourEntries[1].hour.localDate)
@@ -160,7 +161,7 @@ class HourlyWindowDaylightSavingTest {
         val repeated = entries.filter { label(it) == "01:00" }
         assertEquals(
             listOf("01:00 -04", "01:00 -05"),
-            repeated.map { WeatherFormatter.clockTimeWithOffset(it.hour.instant, zone) },
+            repeated.map { WeatherFormatter.clockTimeWithOffset(Locale.GERMAN, it.hour.instant, zone) },
         )
     }
 
