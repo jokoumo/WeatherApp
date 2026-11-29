@@ -736,7 +736,7 @@ move it into the history, like a search result. Activity recreation resumes the 
 ## Versioning
 
 `app/build.gradle.kts` carries the version: `versionName = "1.3.1"` in `MAJOR.MINOR.PATCH` form
-and a positive `versionCode` that only ever increases (currently 8, because the first published
+and a positive `versionCode` that only ever increases (currently 9, because the first published
 build of this repository was 1). The About screen does not repeat those numbers: it reads
 `PackageInfo.versionName` and `longVersionCode` from the installed package, so the displayed
 values cannot drift away from the build that is actually running.
