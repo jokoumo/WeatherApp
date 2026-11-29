@@ -5,14 +5,15 @@ import com.example.weatherapp.domain.model.WeatherCondition
 import com.example.weatherapp.domain.model.WeatherSnapshot
 import com.example.weatherapp.testing.tokyo
 import com.example.weatherapp.widget.WidgetData
-import java.time.Instant
-import java.time.LocalDate
-import java.time.ZoneId
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+import java.util.Locale
 
 /**
  * The three rows of the three-day widget: which calendar days they are, in the time zone that belongs
@@ -82,13 +83,13 @@ class ThreeDayWidgetContentTest {
     @Test
     fun `temperature data for both widget widths retains both long negative extrema`() {
         val day = daily(date = LocalDate.of(2026, 12, 3), min = -24.0, max = -12.0)
-        val row = buildThreeDayWidgetContent(data(listOf(day))).days.first()
+        val row = buildThreeDayWidgetContent(Locale.GERMAN, data(listOf(day))).days.first()
         assertEquals("-24/-12$nb°C", row.temperatureRange)
     }
 
     @Test
     fun `a widget without a location has no rows and no name`() {
-        val content = buildThreeDayWidgetContent(null)
+        val content = buildThreeDayWidgetContent(Locale.GERMAN, null)
 
         assertEquals(WidgetState.NO_LOCATION, content.state)
         assertEquals("", content.locationName)
@@ -97,7 +98,7 @@ class ThreeDayWidgetContentTest {
 
     @Test
     fun `a location without daily rows says so and keeps its name`() {
-        val content = buildThreeDayWidgetContent(data(daily = emptyList()))
+        val content = buildThreeDayWidgetContent(Locale.GERMAN, data(daily = emptyList()))
 
         assertEquals(WidgetState.NO_DATA, content.state)
         assertEquals("Hamburg", content.locationName)
@@ -110,7 +111,7 @@ class ThreeDayWidgetContentTest {
 
     @Test
     fun `the rows are today, tomorrow and the day after tomorrow`() {
-        val content = buildThreeDayWidgetContent(data(week()))
+        val content = buildThreeDayWidgetContent(Locale.GERMAN, data(week()))
 
         assertEquals(3, content.days.size)
         assertEquals(
@@ -141,7 +142,7 @@ class ThreeDayWidgetContentTest {
             ),
             now = lateInUtcDay,
         )
-        val content = buildThreeDayWidgetContent(tokyoData)
+        val content = buildThreeDayWidgetContent(Locale.GERMAN, tokyoData)
 
         // 23:30 UTC is 08:30 on 4 December in Tokyo: the first row is the 4th, even though Berlin is
         // still writing the 3rd.
@@ -154,10 +155,10 @@ class ThreeDayWidgetContentTest {
         val justBeforeMidnight = Instant.parse("2026-12-03T22:59:00Z") // 23:59 Berlin
         val justAfterMidnight = Instant.parse("2026-12-03T23:01:00Z") // 00:01 Berlin on the 4th
 
-        val before = buildThreeDayWidgetContent(
+        val before = buildThreeDayWidgetContent(Locale.GERMAN, 
             data(week(), locationZoneId = berlin.id).copy(now = justBeforeMidnight),
         )
-        val after = buildThreeDayWidgetContent(
+        val after = buildThreeDayWidgetContent(Locale.GERMAN, 
             data(week(), locationZoneId = berlin.id).copy(now = justAfterMidnight),
         )
 
@@ -170,7 +171,7 @@ class ThreeDayWidgetContentTest {
     fun `days stay consecutive across a daylight saving transition`() {
         // 29 March 2026 is a 23 hour day in Berlin; the three rows are still three calendar days.
         val springInstant = Instant.parse("2026-03-29T10:00:00Z")
-        val content = buildThreeDayWidgetContent(
+        val content = buildThreeDayWidgetContent(Locale.GERMAN, 
             data(
                 week(LocalDate.of(2026, 3, 29)),
                 locationZoneId = berlin.id,
@@ -191,7 +192,7 @@ class ThreeDayWidgetContentTest {
     @Test
     fun `a day is matched by its date and not by its position in the response`() {
         // The response starts the day after today: today's row exists but has nothing to show.
-        val content = buildThreeDayWidgetContent(data(week(LocalDate.of(2026, 12, 4))))
+        val content = buildThreeDayWidgetContent(Locale.GERMAN, data(week(LocalDate.of(2026, 12, 4))))
 
         assertFalse(content.days[0].hasData)
         assertTrue(content.days[1].hasData)
@@ -205,29 +206,29 @@ class ThreeDayWidgetContentTest {
 
     @Test
     fun `an uncovered day keeps its row and shows the placeholder of the app`() {
-        val content = buildThreeDayWidgetContent(data(daily = week().take(1)))
+        val content = buildThreeDayWidgetContent(Locale.GERMAN, data(daily = week().take(1)))
 
         assertEquals(3, content.days.size)
         val missing = content.days[1]
         assertFalse(missing.hasData)
         assertEquals("\u2013", missing.temperatureRange)
         assertNull(missing.minTemperatureCelsius)
-        assertNull(missing.precipitationSummary())
+        assertNull(missing.precipitationSummary(Locale.GERMAN))
     }
 
     @Test
     fun `a row carries the temperature range the app uses and the precipitation of the day`() {
-        val row = buildThreeDayWidgetContent(data(week())).days.first()
+        val row = buildThreeDayWidgetContent(Locale.GERMAN, data(week())).days.first()
 
         assertEquals("1/8$nb\u00B0C", row.temperatureRange)
         assertEquals(1.0, row.minTemperatureCelsius!!, 0.001)
         assertEquals(8.0, row.maxTemperatureCelsius!!, 0.001)
-        assertEquals("10$nb% · 0${nb}mm", row.precipitationSummary())
+        assertEquals("10$nb% · 0${nb}mm", row.precipitationSummary(Locale.GERMAN))
     }
 
     @Test
     fun `the weekday and the short date come from the German formatters of the app`() {
-        val row = buildThreeDayWidgetContent(data(week())).days.first()
+        val row = buildThreeDayWidgetContent(Locale.GERMAN, data(week())).days.first()
 
         assertEquals("Do.", row.weekdayLabel)
         assertEquals("03.12.", row.shortDate)
@@ -235,11 +236,11 @@ class ThreeDayWidgetContentTest {
 
     @Test
     fun `a day without precipitation values has no precipitation line`() {
-        val content = buildThreeDayWidgetContent(
+        val content = buildThreeDayWidgetContent(Locale.GERMAN, 
             data(daily = listOf(daily(LocalDate.of(2026, 12, 3), 2.0, 8.0, probability = null, millimetres = null))),
         )
 
-        assertNull(content.days.first().precipitationSummary())
+        assertNull(content.days.first().precipitationSummary(Locale.GERMAN))
         assertTrue(content.days.first().hasData)
     }
 

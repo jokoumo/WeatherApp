@@ -32,11 +32,12 @@ import com.example.weatherapp.widget.presentation.buildPeriodWidgetContent
 import com.example.weatherapp.widget.presentation.labelRes
 import com.example.weatherapp.widget.presentation.precipitationSummary
 import com.example.weatherapp.widget.presentation.widgetString
+import java.util.Locale
 
 class DayPeriodWidget : GlanceWeatherWidget() {
     @Composable
-    override fun WeatherContent(data: WidgetData?, sizeClass: WidgetSizeClass) {
-        val content = buildPeriodWidgetContent(data)
+    override fun WeatherContent(locale: Locale, data: WidgetData?, sizeClass: WidgetSizeClass) {
+        val content = buildPeriodWidgetContent(locale, data)
         Column(modifier = GlanceModifier.fillMaxSize()) {
             WidgetHeader(
                 locationName = content.locationName,
@@ -52,7 +53,7 @@ class DayPeriodWidget : GlanceWeatherWidget() {
                     Row(modifier = GlanceModifier.fillMaxWidth().defaultWeight()) {
                         cards.forEachIndexed { index, card ->
                             if (index > 0) Spacer(GlanceModifier.width(4.dp))
-                            PeriodCardView(card, sizeClass, GlanceModifier.defaultWeight())
+                            PeriodCardView(card, sizeClass, locale, GlanceModifier.defaultWeight())
                         }
                     }
                 }
@@ -66,7 +67,7 @@ class DayPeriodWidgetReceiver : WeatherWidgetReceiver() {
 }
 
 @Composable
-private fun PeriodCardView(card: PeriodCard, sizeClass: WidgetSizeClass, modifier: GlanceModifier) {
+private fun PeriodCardView(card: PeriodCard, sizeClass: WidgetSizeClass, locale: Locale, modifier: GlanceModifier) {
     val dayLabel = card.dayRelation.labelRes()?.let { widgetString(it) } ?: card.weekdayLabel
     val expanded = sizeClass == WidgetSizeClass.EXPANDED
     val dayAndTime = if (expanded) {
@@ -74,9 +75,9 @@ private fun PeriodCardView(card: PeriodCard, sizeClass: WidgetSizeClass, modifie
     } else {
         dayLabel
     }
-    val precipitation = if (expanded) card.precipitationSummary() else {
-        card.precipitationProbabilityPercent?.let { WeatherFormatter.percent(it) }
-            ?: card.precipitationMillimetres?.let { WeatherFormatter.millimetres(it) }
+    val precipitation = if (expanded) card.precipitationSummary(locale) else {
+        card.precipitationProbabilityPercent?.let { WeatherFormatter.percent(locale, it) }
+            ?: card.precipitationMillimetres?.let { WeatherFormatter.millimetres(locale, it) }
     }
     Column(
         modifier = modifier.fillMaxHeight()

@@ -85,16 +85,37 @@ class AppBackStackTest {
         assertEquals(privacy, AppBackStack.fromStoredNames(privacy.toStoredNames()))
     }
 
-    /** The three settings entries are siblings, so each of them returns to the same parent. */
+    /** The four settings entries - appearance, language, privacy, about - are siblings below settings. */
     @Test
-    fun appearancePrivacyAndAboutAreSiblingsBelowSettings() {
-        listOf(AppDestination.APPEARANCE, AppDestination.PRIVACY, AppDestination.ABOUT).forEach { entry ->
+    fun appearanceLanguagePrivacyAndAboutAreSiblingsBelowSettings() {
+        listOf(
+            AppDestination.APPEARANCE,
+            AppDestination.LANGUAGE,
+            AppDestination.PRIVACY,
+            AppDestination.ABOUT,
+        ).forEach { entry ->
             val opened = AppBackStack.atDashboard().push(AppDestination.SETTINGS).push(entry)
 
             assertEquals(entry, opened.current)
             assertEquals(AppDestination.SETTINGS, opened.pop().current)
             assertEquals(AppDestination.DASHBOARD, opened.pop().pop().current)
         }
+    }
+
+    /**
+     * The language page is a normal screen below settings: its back action lands on settings, and
+     * the stack survives a configuration change with the language page on top.
+     */
+    @Test
+    fun languagePageReturnsToSettingsAndSurvivesARestore() {
+        val language = AppBackStack.atDashboard()
+            .push(AppDestination.SETTINGS)
+            .push(AppDestination.LANGUAGE)
+
+        assertEquals(AppDestination.LANGUAGE, language.current)
+        assertEquals(AppDestination.SETTINGS, language.pop().current)
+        assertEquals(listOf("DASHBOARD", "SETTINGS", "LANGUAGE"), language.toStoredNames())
+        assertEquals(language, AppBackStack.fromStoredNames(language.toStoredNames()))
     }
 
     /** Popping on the dashboard is a no-op, so back can never leave the application by accident. */

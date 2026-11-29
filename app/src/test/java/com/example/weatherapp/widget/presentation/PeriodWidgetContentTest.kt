@@ -6,13 +6,14 @@ import com.example.weatherapp.domain.model.WeatherCondition
 import com.example.weatherapp.domain.model.WeatherSnapshot
 import com.example.weatherapp.testing.hamburg
 import com.example.weatherapp.widget.WidgetData
-import java.time.Instant
-import java.time.LocalDate
-import java.time.ZoneId
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+import java.util.Locale
 
 /**
  * The four cards of the day-period widget: which periods they are for a given moment, how each card
@@ -88,13 +89,13 @@ class PeriodWidgetContentTest {
     fun `a cold rolling period retains both signed extrema`() {
         val time = wednesday.atTime(8, 0).atZone(berlin).toInstant()
         val forecast = hours { instant -> hour(instant, temperature = if (instant == time) -24.0 else -12.0) }
-        val morning = buildPeriodWidgetContent(data(forecast, time)).periods.first()
+        val morning = buildPeriodWidgetContent(Locale.GERMAN, data(forecast, time)).periods.first()
         assertEquals("-24/-12$nb°C", morning.temperatureRange)
     }
 
     @Test
     fun `a widget without a location has no cards`() {
-        val content = buildPeriodWidgetContent(null)
+        val content = buildPeriodWidgetContent(Locale.GERMAN, null)
 
         assertEquals(WidgetState.NO_LOCATION, content.state)
         assertEquals("", content.locationName)
@@ -103,7 +104,7 @@ class PeriodWidgetContentTest {
 
     @Test
     fun `a location without hourly values has no cards but keeps its name`() {
-        val content = buildPeriodWidgetContent(data(emptyList(), localInstant(thursday, 10)))
+        val content = buildPeriodWidgetContent(Locale.GERMAN, data(emptyList(), localInstant(thursday, 10)))
 
         assertEquals(WidgetState.NO_DATA, content.state)
         assertEquals(hamburg.name, content.locationName)
@@ -116,7 +117,7 @@ class PeriodWidgetContentTest {
 
     @Test
     fun `in the late morning the cards are the rest of the day`() {
-        val content = buildPeriodWidgetContent(data(hours(), localInstant(thursday, 10, berlin)))
+        val content = buildPeriodWidgetContent(Locale.GERMAN, data(hours(), localInstant(thursday, 10, berlin)))
 
         assertEquals(
             listOf(DayPeriod.MORNING, DayPeriod.AFTERNOON, DayPeriod.EVENING, DayPeriod.NIGHT),
@@ -136,7 +137,7 @@ class PeriodWidgetContentTest {
 
     @Test
     fun `at three in the morning the first card is the night that began yesterday`() {
-        val content = buildPeriodWidgetContent(data(hours(), localInstant(thursday, 3, berlin)))
+        val content = buildPeriodWidgetContent(Locale.GERMAN, data(hours(), localInstant(thursday, 3, berlin)))
 
         assertEquals(DayPeriod.NIGHT, content.periods.first().period)
         assertEquals(WidgetDayRelation.OTHER, content.periods.first().dayRelation)
@@ -153,7 +154,7 @@ class PeriodWidgetContentTest {
 
     @Test
     fun `late at night the second card is already tomorrow`() {
-        val content = buildPeriodWidgetContent(data(hours(), localInstant(thursday, 23, berlin)))
+        val content = buildPeriodWidgetContent(Locale.GERMAN, data(hours(), localInstant(thursday, 23, berlin)))
 
         assertEquals(DayPeriod.NIGHT, content.periods[0].period)
         assertEquals(WidgetDayRelation.TODAY, content.periods[0].dayRelation)
@@ -165,7 +166,7 @@ class PeriodWidgetContentTest {
 
     @Test
     fun `every card names its local time range`() {
-        val content = buildPeriodWidgetContent(data(hours(), localInstant(thursday, 10, berlin)))
+        val content = buildPeriodWidgetContent(Locale.GERMAN, data(hours(), localInstant(thursday, 10, berlin)))
         val night = content.periods.last()
 
         assertEquals("18", content.periods[2].startHour)
@@ -180,7 +181,7 @@ class PeriodWidgetContentTest {
         // Kolkata's half-hour offset must not shift the printed hours of a period.
         val kolkata: ZoneId = ZoneId.of("Asia/Kolkata")
         val instant = localInstant(thursday, 10, kolkata)
-        val content = buildPeriodWidgetContent(
+        val content = buildPeriodWidgetContent(Locale.GERMAN, 
             WidgetData(
                 location = hamburg.copy(timeZoneId = kolkata.id),
                 snapshot = WeatherSnapshot(
@@ -210,7 +211,7 @@ class PeriodWidgetContentTest {
         val hourly = (0 until 72).map { offset ->
             hour(LocalDate.of(2026, 3, 28).atStartOfDay().plusHours(offset.toLong()).atZone(berlin).toInstant())
         }
-        val content = buildPeriodWidgetContent(data(hourly, instant))
+        val content = buildPeriodWidgetContent(Locale.GERMAN, data(hourly, instant))
 
         assertEquals(DayPeriod.NIGHT, content.periods.first().period)
         assertEquals("22", content.periods.first().startHour)
@@ -235,12 +236,12 @@ class PeriodWidgetContentTest {
                 millimetres = if (hourOfDay in 6..11) 1.5 else 0.0,
             )
         }
-        val morning = buildPeriodWidgetContent(data(hourly, localInstant(thursday, 10, berlin))).periods.first()
+        val morning = buildPeriodWidgetContent(Locale.GERMAN, data(hourly, localInstant(thursday, 10, berlin))).periods.first()
 
         assertEquals(80, morning.precipitationProbabilityPercent)
         // Six hours of 1.5 mm each: the sum, not a maximum.
         assertEquals(9.0, morning.precipitationMillimetres!!, 0.001)
-        assertEquals("80$nb% · 9${nb}mm", morning.precipitationSummary())
+        assertEquals("80$nb% · 9${nb}mm", morning.precipitationSummary(Locale.GERMAN))
     }
 
     @Test
@@ -249,7 +250,7 @@ class PeriodWidgetContentTest {
         val thursdayOnly = (0 until 24).map { offset ->
             hour(thursday.atStartOfDay().plusHours(offset.toLong()).atZone(berlin).toInstant())
         }
-        val content = buildPeriodWidgetContent(data(thursdayOnly, localInstant(thursday, 21, berlin)))
+        val content = buildPeriodWidgetContent(Locale.GERMAN, data(thursdayOnly, localInstant(thursday, 21, berlin)))
 
         assertEquals(4, content.periods.size)
         assertTrue(content.periods[0].hasData) // evening of Thursday
@@ -262,7 +263,7 @@ class PeriodWidgetContentTest {
 
     @Test
     fun `a period with data carries a condition and a temperature range`() {
-        val row = buildPeriodWidgetContent(data(hours(), localInstant(thursday, 14, berlin))).periods.first()
+        val row = buildPeriodWidgetContent(Locale.GERMAN, data(hours(), localInstant(thursday, 14, berlin))).periods.first()
 
         assertTrue(row.hasData)
         // One value, printed once - the same rule the app uses when a period does not vary.
@@ -273,7 +274,7 @@ class PeriodWidgetContentTest {
 
     @Test
     fun `the weekday of a card names the day the period belongs to`() {
-        val content = buildPeriodWidgetContent(data(hours(), localInstant(thursday, 23, berlin)))
+        val content = buildPeriodWidgetContent(Locale.GERMAN, data(hours(), localInstant(thursday, 23, berlin)))
 
         // Thursday night, then Friday morning - the weekday labels have to follow the slot's date.
         assertEquals("Do.", content.periods[0].weekdayLabel)

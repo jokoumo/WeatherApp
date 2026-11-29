@@ -35,14 +35,16 @@ import com.example.weatherapp.domain.WeatherFormatter
 import com.example.weatherapp.domain.model.DailyWeather
 import com.example.weatherapp.ui.components.StackedDetail
 import com.example.weatherapp.ui.components.WeatherIcon
+import com.example.weatherapp.ui.localization.appLocale
 import com.example.weatherapp.ui.weather.shortDescriptionRes
+import java.util.Locale
 
 /**
  * Large card for one of the next two days, with the full set of daily values.
  *
  * With an [onClick] the whole card opens the detailed outlook of that day. The affordance is not
  * only the ripple: a labelled "Details" line with a chevron closes the card, and the click action
- * carries a German label so a screen reader announces what tapping does.
+ * carries a label in the app language so a screen reader announces what tapping does.
  */
 @Composable
 fun DetailedDayCard(
@@ -51,6 +53,7 @@ fun DetailedDayCard(
     overline: String? = null,
     onClick: (() -> Unit)? = null,
 ) {
+    val locale = appLocale()
     val cardModifier = if (onClick == null) {
         modifier.fillMaxWidth()
     } else {
@@ -82,7 +85,7 @@ fun DetailedDayCard(
                         )
                     }
                     Text(
-                        text = WeatherFormatter.weekdayAndDate(day.date),
+                        text = WeatherFormatter.weekdayAndDate(locale, day.date),
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.onSurface,
                         maxLines = 2,
@@ -119,21 +122,21 @@ fun DetailedDayCard(
             ) {
                 DayDetailRow(
                     firstLabel = stringResource(R.string.detail_precipitation_probability),
-                    firstValue = WeatherFormatter.percent(day.precipitationProbabilityPercent),
+                    firstValue = WeatherFormatter.percent(locale, day.precipitationProbabilityPercent),
                     secondLabel = stringResource(R.string.detail_precipitation),
-                    secondValue = WeatherFormatter.millimetres(day.precipitationMillimetres),
+                    secondValue = WeatherFormatter.millimetres(locale, day.precipitationMillimetres),
                 )
                 DayDetailRow(
                     firstLabel = stringResource(R.string.detail_wind),
-                    firstValue = WeatherFormatter.windSpeed(day.maxWindSpeedKilometresPerHour),
+                    firstValue = WeatherFormatter.windSpeed(locale, day.maxWindSpeedKilometresPerHour),
                     secondLabel = stringResource(R.string.detail_wind_gusts),
-                    secondValue = WeatherFormatter.windSpeed(day.maxWindGustsKilometresPerHour),
+                    secondValue = WeatherFormatter.windSpeed(locale, day.maxWindGustsKilometresPerHour),
                 )
                 DayDetailRow(
                     firstLabel = stringResource(R.string.detail_sunshine),
-                    firstValue = WeatherFormatter.duration(day.sunshineSeconds),
+                    firstValue = WeatherFormatter.duration(locale, day.sunshineSeconds),
                     secondLabel = stringResource(R.string.detail_day_length),
-                    secondValue = WeatherFormatter.duration(day.daylightSeconds),
+                    secondValue = WeatherFormatter.duration(locale, day.daylightSeconds),
                 )
             }
 
@@ -235,6 +238,7 @@ fun ExtendedDayList(
 
 @Composable
 private fun ExtendedDayRow(day: DailyWeather) {
+    val locale = appLocale()
     BoxWithConstraints(
         modifier = Modifier
             .fillMaxWidth()
@@ -247,14 +251,14 @@ private fun ExtendedDayRow(day: DailyWeather) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(modifier = if (useStackedPrecipitation) Modifier.weight(1f) else Modifier.width(84.dp)) {
                     Text(
-                        text = WeatherFormatter.weekday(day.date),
+                        text = WeatherFormatter.weekday(locale, day.date),
                         style = MaterialTheme.typography.bodyLarge,
                         color = MaterialTheme.colorScheme.onSurface,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
                     Text(
-                        text = WeatherFormatter.shortDate(day.date),
+                        text = WeatherFormatter.shortDate(locale, day.date),
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -282,7 +286,7 @@ private fun ExtendedDayRow(day: DailyWeather) {
 @Composable
 private fun ExtendedPrecipitationLabel(day: DailyWeather, modifier: Modifier = Modifier, maxLines: Int = 2) {
     Text(
-        text = extendedPrecipitationText(day),
+        text = extendedPrecipitationText(appLocale(), day),
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurface,
         modifier = modifier,
@@ -291,10 +295,27 @@ private fun ExtendedPrecipitationLabel(day: DailyWeather, modifier: Modifier = M
     )
 }
 
+/**
+ * Minimum and maximum of a day as one pair.
+ *
+ * What a screen reader says is deliberately not what is on screen: the visual pair is the short
+ * slash form "7/15 °C", while spoken it would be read as "slash" without saying which number is
+ * which, so the description names both values. The pair stays in one element, so the two numbers
+ * are never announced as two unrelated facts.
+ */
 @Composable
 private fun DailyTemperatureRange(day: DailyWeather, modifier: Modifier = Modifier) {
-    val range = WeatherFormatter.temperatureRange(day.minTemperatureCelsius, day.maxTemperatureCelsius)
-    val description = stringResource(R.string.temperature_range_accessibility, range)
+    val locale = appLocale()
+    val range = WeatherFormatter.temperatureRange(locale, day.minTemperatureCelsius, day.maxTemperatureCelsius)
+    val description = if (day.minTemperatureCelsius != null && day.maxTemperatureCelsius != null) {
+        stringResource(
+            R.string.temperature_range_accessibility,
+            WeatherFormatter.temperatureValue(locale, minOf(day.minTemperatureCelsius, day.maxTemperatureCelsius)),
+            WeatherFormatter.temperatureValue(locale, maxOf(day.minTemperatureCelsius, day.maxTemperatureCelsius)),
+        )
+    } else {
+        stringResource(R.string.temperature_range_accessibility_single, range)
+    }
     Text(
         text = range,
         style = MaterialTheme.typography.titleMedium,
@@ -309,10 +330,10 @@ private fun DailyTemperatureRange(day: DailyWeather, modifier: Modifier = Modifi
  * on, and the expected amount next to it when the API reported one. Missing values render as an
  * en dash instead of being guessed.
  */
-private fun extendedPrecipitationText(day: DailyWeather): String =
+private fun extendedPrecipitationText(locale: Locale, day: DailyWeather): String =
     listOfNotNull(
-        day.precipitationProbabilityPercent?.let { WeatherFormatter.percent(it) },
-        day.precipitationMillimetres?.let { WeatherFormatter.millimetres(it) },
+        day.precipitationProbabilityPercent?.let { WeatherFormatter.percent(locale, it) },
+        day.precipitationMillimetres?.let { WeatherFormatter.millimetres(locale, it) },
     ).joinToString(" · ").ifEmpty {
-        WeatherFormatter.millimetres(null)
+        WeatherFormatter.millimetres(locale, null)
     }

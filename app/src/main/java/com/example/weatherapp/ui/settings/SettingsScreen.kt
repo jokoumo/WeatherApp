@@ -28,13 +28,17 @@ import com.example.weatherapp.R
 import com.example.weatherapp.ui.components.SecondaryScreenScaffold
 
 /**
- * Settings hub: three entries, each of them a full screen of its own. Nothing is expanded in
+ * Settings hub: four entries, each of them a full screen of its own. Nothing is expanded in
  * place, so all pages keep the same header and back behaviour as the rest of the app.
+ *
+ * The order is the order of the questions a user brings here: how the app looks, which language it
+ * speaks, what happens to the data, and what the app is.
  */
 @Composable
 fun SettingsScreen(
     onBack: () -> Unit,
     onOpenAppearance: () -> Unit,
+    onOpenLanguage: () -> Unit,
     onOpenPrivacy: () -> Unit,
     onOpenAbout: () -> Unit,
     modifier: Modifier = Modifier,
@@ -56,6 +60,19 @@ fun SettingsScreen(
             title = stringResource(R.string.settings_appearance_title),
             summary = stringResource(R.string.settings_appearance_summary),
             onClick = onOpenAppearance,
+        )
+        SettingsNavigationRow(
+            icon = {
+                Icon(
+                    painter = painterResource(R.drawable.ic_language),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(24.dp),
+                )
+            },
+            title = stringResource(R.string.settings_language_title),
+            summary = stringResource(R.string.settings_language_summary),
+            onClick = onOpenLanguage,
         )
         SettingsNavigationRow(
             icon = {

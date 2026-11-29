@@ -15,9 +15,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.semantics
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import com.example.weatherapp.domain.millisUntilNextHour
 import com.example.weatherapp.ui.about.AboutContent
@@ -31,6 +31,8 @@ import com.example.weatherapp.ui.navigation.AppBackStack
 import com.example.weatherapp.ui.navigation.AppDestination
 import com.example.weatherapp.ui.settings.AppearanceScreen
 import com.example.weatherapp.ui.settings.AppearanceViewModel
+import com.example.weatherapp.ui.settings.LanguageScreen
+import com.example.weatherapp.ui.settings.LanguageViewModel
 import com.example.weatherapp.ui.settings.SettingsScreen
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
@@ -48,10 +50,13 @@ import java.time.Instant
 fun WeatherRoot(
     viewModel: MainViewModel,
     appearanceViewModel: AppearanceViewModel,
+    languageViewModel: LanguageViewModel,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val themeMode by appearanceViewModel.themeMode.collectAsStateWithLifecycle()
     val themePersistenceFailed by appearanceViewModel.persistenceFailed.collectAsStateWithLifecycle()
+    val language by languageViewModel.language.collectAsStateWithLifecycle()
+    val languagePersistenceFailed by languageViewModel.persistenceFailed.collectAsStateWithLifecycle()
 
     var backStack by rememberSaveable(stateSaver = AppBackStack.Saver) {
         mutableStateOf(AppBackStack.atDashboard())
@@ -140,6 +145,7 @@ fun WeatherRoot(
                 AppDestination.SETTINGS -> SettingsScreen(
                     onBack = goBack,
                     onOpenAppearance = { open(AppDestination.APPEARANCE) },
+                    onOpenLanguage = { open(AppDestination.LANGUAGE) },
                     onOpenPrivacy = { open(AppDestination.PRIVACY) },
                     onOpenAbout = { open(AppDestination.ABOUT) },
                 )
@@ -148,6 +154,13 @@ fun WeatherRoot(
                     selectedMode = themeMode,
                     persistenceFailed = themePersistenceFailed,
                     onSelectMode = appearanceViewModel::setThemeMode,
+                    onBack = goBack,
+                )
+
+                AppDestination.LANGUAGE -> LanguageScreen(
+                    selectedLanguage = language,
+                    persistenceFailed = languagePersistenceFailed,
+                    onSelectLanguage = languageViewModel::setLanguage,
                     onBack = goBack,
                 )
 

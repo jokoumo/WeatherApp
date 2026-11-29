@@ -2,9 +2,11 @@ package com.example.weatherapp.widget
 
 import com.example.weatherapp.data.local.CachedForecast
 import com.example.weatherapp.data.remote.ForecastMapper
+import com.example.weatherapp.data.repository.LocationRepository
 import com.example.weatherapp.data.repository.SnapshotSource
 import com.example.weatherapp.data.repository.WeatherRepository
 import com.example.weatherapp.domain.model.LocationSettings
+import com.example.weatherapp.domain.model.SavedLocation
 import com.example.weatherapp.testing.FakeForecastApi
 import com.example.weatherapp.testing.FakeForecastCacheStore
 import com.example.weatherapp.testing.FakeGeocodingApi
@@ -13,15 +15,16 @@ import com.example.weatherapp.testing.MutableClock
 import com.example.weatherapp.testing.hamburg
 import com.example.weatherapp.testing.paris
 import com.example.weatherapp.testing.sampleForecastDto
-import com.example.weatherapp.domain.model.SavedLocation
-import com.example.weatherapp.data.repository.LocationRepository
+import com.example.weatherapp.widget.presentation.WidgetSizeClass
+import com.example.weatherapp.widget.presentation.WidgetState
+import com.example.weatherapp.widget.presentation.buildCurrentWidgetContent
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -34,9 +37,7 @@ import java.io.IOException
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
-import com.example.weatherapp.widget.presentation.WidgetState
-import com.example.weatherapp.widget.presentation.WidgetSizeClass
-import com.example.weatherapp.widget.presentation.buildCurrentWidgetContent
+import java.util.Locale
 
 /**
  * How widgets get their data: one request per place no matter how many widgets show it, the cache
@@ -111,13 +112,13 @@ class WidgetDataProviderTest {
         provider.markRefreshing(listOf(hamburg.id))
         repository.save(WidgetConfiguration(1, WidgetLocationMode.FIXED, hamburg))
         val loading = updates.receive().data.orFail()
-        assertEquals(WidgetState.LOADING, buildCurrentWidgetContent(loading, WidgetSizeClass.COMPACT).state)
+        assertEquals(WidgetState.LOADING, buildCurrentWidgetContent(Locale.GERMAN, loading, WidgetSizeClass.COMPACT).state)
         assertEquals(0, api.callCount)
 
         val result = provider.loadForLocation(hamburg)
         provider.publishRefresh(hamburg.id, result.failure, setOf(hamburg.id))
         val updated = updates.receive().data.orFail()
-        assertEquals(WidgetState.READY, buildCurrentWidgetContent(updated, WidgetSizeClass.COMPACT).state)
+        assertEquals(WidgetState.READY, buildCurrentWidgetContent(Locale.GERMAN, updated, WidgetSizeClass.COMPACT).state)
         assertEquals(hamburg.id, updated.location.id)
         assertEquals(1, api.callCount)
     }
@@ -143,7 +144,7 @@ class WidgetDataProviderTest {
         provider.publishRefresh(paris.id, provider.loadForLocation(paris).failure, active)
         assertTrue(provider.rendering(1).first().data.orFail().isShowingStaleData)
         val unavailable = provider.rendering(2).first().data.orFail()
-        assertEquals(WidgetState.NO_DATA, buildCurrentWidgetContent(unavailable, WidgetSizeClass.COMPACT).state)
+        assertEquals(WidgetState.NO_DATA, buildCurrentWidgetContent(Locale.GERMAN, unavailable, WidgetSizeClass.COMPACT).state)
 
         api.thrown = null
         provider.publishRefresh(paris.id, provider.loadForLocation(paris).failure, active)

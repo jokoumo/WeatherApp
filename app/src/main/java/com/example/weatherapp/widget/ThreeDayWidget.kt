@@ -33,11 +33,12 @@ import com.example.weatherapp.widget.presentation.buildThreeDayWidgetContent
 import com.example.weatherapp.widget.presentation.labelRes
 import com.example.weatherapp.widget.presentation.precipitationSummary
 import com.example.weatherapp.widget.presentation.widgetString
+import java.util.Locale
 
 class ThreeDayWidget : GlanceWeatherWidget() {
     @Composable
-    override fun WeatherContent(data: WidgetData?, sizeClass: WidgetSizeClass) {
-        val content = buildThreeDayWidgetContent(data)
+    override fun WeatherContent(locale: Locale, data: WidgetData?, sizeClass: WidgetSizeClass) {
+        val content = buildThreeDayWidgetContent(locale, data)
         Column(modifier = GlanceModifier.fillMaxSize()) {
             WidgetHeader(
                 locationName = content.locationName,
@@ -50,7 +51,7 @@ class ThreeDayWidget : GlanceWeatherWidget() {
             } else {
                 content.days.forEach { day ->
                     Spacer(GlanceModifier.height(4.dp))
-                    ForecastRow(day, sizeClass, GlanceModifier.defaultWeight())
+                    ForecastRow(day, sizeClass, locale, GlanceModifier.defaultWeight())
                 }
             }
         }
@@ -62,7 +63,7 @@ class ThreeDayWidgetReceiver : WeatherWidgetReceiver() {
 }
 
 @Composable
-private fun ForecastRow(row: DayRow, sizeClass: WidgetSizeClass, modifier: GlanceModifier) {
+private fun ForecastRow(row: DayRow, sizeClass: WidgetSizeClass, locale: Locale, modifier: GlanceModifier) {
     val expanded = sizeClass == WidgetSizeClass.EXPANDED
     val secondaryStyle = TextStyle(color = WidgetPalette.muted, fontSize = WidgetPalette.secondarySizeFor(sizeClass))
     Row(
@@ -83,7 +84,7 @@ private fun ForecastRow(row: DayRow, sizeClass: WidgetSizeClass, modifier: Glanc
                 ),
             )
             val details = if (expanded) row.shortDate else {
-                row.precipitationProbabilityPercent?.let { WeatherFormatter.percent(it) }
+                row.precipitationProbabilityPercent?.let { WeatherFormatter.percent(locale, it) }
             }
             details?.let { Text(it, maxLines = 1, style = secondaryStyle) }
         }
@@ -97,7 +98,7 @@ private fun ForecastRow(row: DayRow, sizeClass: WidgetSizeClass, modifier: Glanc
         if (expanded) {
             Column(modifier = GlanceModifier.defaultWeight()) {
                 Text(widgetString(row.conditionLabelRes), maxLines = 2, style = secondaryStyle)
-                row.precipitationSummary()?.let { Text(it, maxLines = 1, style = secondaryStyle) }
+                row.precipitationSummary(locale)?.let { Text(it, maxLines = 1, style = secondaryStyle) }
             }
             Spacer(GlanceModifier.width(4.dp))
         }
@@ -107,7 +108,16 @@ private fun ForecastRow(row: DayRow, sizeClass: WidgetSizeClass, modifier: Glanc
             fontWeight = FontWeight.Bold,
             textAlign = TextAlign.End,
         )
-        val description = widgetString(R.string.temperature_range_accessibility, row.temperatureRange)
+        // Spoken, the pair names both values instead of reading the slash of the visual form.
+        val description = if (row.minTemperatureCelsius != null && row.maxTemperatureCelsius != null) {
+            widgetString(
+                R.string.temperature_range_accessibility,
+                WeatherFormatter.temperatureValue(locale, minOf(row.minTemperatureCelsius, row.maxTemperatureCelsius)),
+                WeatherFormatter.temperatureValue(locale, maxOf(row.minTemperatureCelsius, row.maxTemperatureCelsius)),
+            )
+        } else {
+            widgetString(R.string.temperature_range_accessibility_single, row.temperatureRange)
+        }
         Text(
             row.temperatureRange,
             modifier = GlanceModifier.semantics { contentDescription = description },

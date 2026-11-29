@@ -21,8 +21,8 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
-import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
@@ -30,11 +30,11 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.platform.app.InstrumentationRegistry
 import com.example.weatherapp.R
 import com.example.weatherapp.domain.HourlyDayRelation
 import com.example.weatherapp.domain.HourlyWindowEntry
 import com.example.weatherapp.domain.WeatherFormatter
+import com.example.weatherapp.domain.model.AppLanguage
 import com.example.weatherapp.domain.model.CurrentWeather
 import com.example.weatherapp.domain.model.DailyWeather
 import com.example.weatherapp.domain.model.HourlyWeather
@@ -46,6 +46,8 @@ import com.example.weatherapp.domain.model.SavedLocation
 import com.example.weatherapp.domain.model.WeatherCondition
 import com.example.weatherapp.domain.model.WindWarning
 import com.example.weatherapp.domain.model.WindWarningLevel
+import com.example.weatherapp.testing.setContentInGerman
+import com.example.weatherapp.testing.testContext
 import com.example.weatherapp.ui.components.WeatherIcon
 import com.example.weatherapp.ui.dashboard.CurrentWeatherCard
 import com.example.weatherapp.ui.dashboard.ExtendedDayList
@@ -56,6 +58,7 @@ import com.example.weatherapp.ui.theme.SurfaceDark
 import com.example.weatherapp.ui.theme.SurfaceLight
 import com.example.weatherapp.ui.theme.WeatherAppTheme
 import com.example.weatherapp.ui.weather.weatherIconRes
+import kotlin.math.pow
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -65,7 +68,7 @@ import org.xmlpull.v1.XmlPullParser
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
-import kotlin.math.pow
+import java.util.Locale
 
 /**
  * Layout tests for the parts of the dashboard that were refined: the detail labels of the hero
@@ -80,7 +83,7 @@ class WeatherPresentationUiTest {
     @get:Rule
     val composeRule = createComposeRule()
 
-    private val context get() = InstrumentationRegistry.getInstrumentation().targetContext
+    private val context get() = testContext(AppLanguage.GERMAN)
     private val zone: ZoneId = ZoneId.of("Europe/Berlin")
     private val today: LocalDate = LocalDate.of(2026, 11, 22)
 
@@ -174,7 +177,7 @@ class WeatherPresentationUiTest {
 
     @Test
     fun everyDetailLabelOfTheHeroCardIsVisibleAndInsideTheCard() {
-        composeRule.setContent {
+        composeRule.setContentInGerman {
             WeatherAppTheme {
                 CurrentWeatherCard(
                     location = hamburg,
@@ -231,7 +234,7 @@ class WeatherPresentationUiTest {
         var isFavorite by mutableStateOf(false)
         var isHome by mutableStateOf(false)
         var taps = 0
-        composeRule.setContent {
+        composeRule.setContentInGerman {
             WeatherAppTheme {
                 CurrentWeatherCard(
                     location = hamburg,
@@ -271,7 +274,7 @@ class WeatherPresentationUiTest {
     /** The star belongs to the place, so it shares the line of the location name. */
     @Test
     fun theFavoriteStarSharesTheLineOfTheLocationName() {
-        composeRule.setContent {
+        composeRule.setContentInGerman {
             WeatherAppTheme {
                 CurrentWeatherCard(
                     location = hamburg,
@@ -309,7 +312,7 @@ class WeatherPresentationUiTest {
 
     @Test
     fun hourlyChipsKeepTheSameHeightAndIconPositionWithAndWithoutDayLabels() {
-        composeRule.setContent {
+        composeRule.setContentInGerman {
             WeatherAppTheme {
                 HourlyForecast(entries = windowEntries(midnightHours()), onItemClick = {})
             }
@@ -337,12 +340,12 @@ class WeatherPresentationUiTest {
 
     @Test
     fun aFullPrecipitationProbabilityIsShownAndFitsItsChip() {
-        composeRule.setContent {
+        composeRule.setContentInGerman {
             WeatherAppTheme {
                 HourlyForecast(entries = windowEntries(midnightHours(probabilityAt = 1)), onItemClick = {})
             }
         }
-        val full = WeatherFormatter.percent(100)
+        val full = WeatherFormatter.percent(Locale.GERMAN, 100)
         composeRule.onAllNodesWithText(full).assertCountEquals(1)
         val percentBounds = composeRule.onAllNodesWithText(full).onFirst()
             .fetchSemanticsNode().boundsInWindow
@@ -351,13 +354,13 @@ class WeatherPresentationUiTest {
             "'$full' does not fit inside its chip: text $percentBounds, chip $chipBounds",
             percentBounds.left >= chipBounds.left && percentBounds.right <= chipBounds.right,
         )
-        composeRule.onAllNodesWithText(WeatherFormatter.percent(40)).assertCountEquals(2)
+        composeRule.onAllNodesWithText(WeatherFormatter.percent(Locale.GERMAN, 40)).assertCountEquals(2)
     }
 
     @Test
     fun longNegativeRangeFitsANarrowOutlookAtIncreasedFontScale() {
         val cold = day(4).copy(minTemperatureCelsius = -24.0, maxTemperatureCelsius = -12.0)
-        composeRule.setContent {
+        composeRule.setContentInGerman {
             val density = LocalDensity.current
             CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale = 1.5f)) {
                 WeatherAppTheme(darkTheme = true) {
@@ -373,31 +376,36 @@ class WeatherPresentationUiTest {
             "The full range must fit in ${range.size}. Width overflow ${range.didOverflowWidth}, height overflow ${range.didOverflowHeight}.",
             !range.hasVisualOverflow,
         )
-        composeRule.onNodeWithText(WeatherFormatter.percent(30) + " · " + WeatherFormatter.millimetres(1.2))
+        composeRule.onNodeWithText(WeatherFormatter.percent(Locale.GERMAN, 30) + " · " + WeatherFormatter.millimetres(Locale.GERMAN, 1.2))
             .assertIsDisplayed()
     }
 
     @Test
     fun compactForecastRowsShowNumbersAndIconsButNoWrittenConditions() {
         val days = listOf(day(4), day(5))
-        composeRule.setContent {
+        composeRule.setContentInGerman {
             WeatherAppTheme {
                 ExtendedDayList(days = days)
             }
         }
         // Probability and amount share one line per row, in the same formatting the app uses.
-        val precipitation = WeatherFormatter.percent(30) + " · " + WeatherFormatter.millimetres(1.2)
+        val precipitation = WeatherFormatter.percent(Locale.GERMAN, 30) + " · " + WeatherFormatter.millimetres(Locale.GERMAN, 1.2)
         composeRule.onAllNodesWithText(precipitation).assertCountEquals(days.size)
         composeRule.onAllNodesWithText(precipitation).onFirst().assertIsDisplayed()
 
         val range = "-1/6\u00A0°C"
         composeRule.onAllNodesWithText(range).assertCountEquals(days.size)
+        // Spoken, the pair names both values instead of reading the slash.
         composeRule.onAllNodesWithContentDescription(
-            context.getString(R.string.temperature_range_accessibility, range),
+            context.getString(
+                R.string.temperature_range_accessibility,
+                WeatherFormatter.temperatureValue(Locale.GERMAN, -1.0),
+                WeatherFormatter.temperatureValue(Locale.GERMAN, 6.0),
+            ),
         )
             .assertCountEquals(days.size)
-        composeRule.onNodeWithText(WeatherFormatter.weekday(days.first().date)).assertIsDisplayed()
-        composeRule.onNodeWithText(WeatherFormatter.shortDate(days.first().date)).assertIsDisplayed()
+        composeRule.onNodeWithText(WeatherFormatter.weekday(Locale.GERMAN, days.first().date)).assertIsDisplayed()
+        composeRule.onNodeWithText(WeatherFormatter.shortDate(Locale.GERMAN, days.first().date)).assertIsDisplayed()
         composeRule.onAllNodesWithContentDescription(
             context.getString(R.string.content_description_weather_icon),
         ).assertCountEquals(days.size)
@@ -409,7 +417,7 @@ class WeatherPresentationUiTest {
 
     @Test
     fun compactForecastRowsCarryTheWindWarningOfTheDay() {
-        composeRule.setContent {
+        composeRule.setContentInGerman {
             WeatherAppTheme {
                 ExtendedDayList(days = listOf(day(4)))
             }
@@ -421,7 +429,7 @@ class WeatherPresentationUiTest {
     @Test
     fun windIndicatorIsOnlyShownAboveTheThresholds() {
         var weather by mutableStateOf(current(windSpeed = 12.0, windGusts = 25.0))
-        composeRule.setContent {
+        composeRule.setContentInGerman {
             WeatherAppTheme {
                 Box {
                     CurrentWeatherCard(
@@ -462,7 +470,7 @@ class WeatherPresentationUiTest {
 
     @Test
     fun hourlyChipsShowTheWindWarningOnlyForHoursThatExceedTheThreshold() {
-        composeRule.setContent {
+        composeRule.setContentInGerman {
             WeatherAppTheme {
                 HourlyForecast(
                     entries = windowEntries(midnightHours(stormyIndex = 1)),
@@ -486,7 +494,7 @@ class WeatherPresentationUiTest {
             WeatherCondition.SNOW_GRAINS,
         )
         var darkTheme by mutableStateOf(false)
-        composeRule.setContent {
+        composeRule.setContentInGerman {
             WeatherAppTheme(darkTheme = darkTheme) {
                 Row {
                     conditions.forEach { condition ->

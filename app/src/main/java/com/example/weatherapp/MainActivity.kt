@@ -17,6 +17,7 @@ import androidx.lifecycle.lifecycleScope
 import com.example.weatherapp.domain.model.resolveDarkTheme
 import com.example.weatherapp.ui.MainViewModel
 import com.example.weatherapp.ui.WeatherRoot
+import com.example.weatherapp.ui.localization.AppLanguageScope
 import com.example.weatherapp.ui.theme.WeatherAppTheme
 import com.example.weatherapp.widget.WidgetLaunch
 import com.example.weatherapp.widget.WidgetLocationMode
@@ -30,6 +31,11 @@ import kotlinx.coroutines.launch
  * system setting while "Systemeinstellung" is selected, and a pinned light or dark scheme
  * otherwise. The system bars are re-coloured with the same decision, so a forced dark app on a
  * light system still gets light status bar icons.
+ *
+ * The whole content composes inside [AppLanguageScope], so the stored [com.example.weatherapp.domain.model.AppLanguage]
+ * is the language of every resource this screen resolves - including the very first frame, because
+ * the language view model was created while the application started and already knows the language
+ * the process resolved its configuration in.
  */
 class MainActivity : ComponentActivity() {
 
@@ -45,14 +51,18 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         applySystemBarAppearance(container.appearanceViewModel.themeMode.value.resolveDarkTheme(isSystemDark()))
         setContent {
-            val themeMode by container.appearanceViewModel.themeMode.collectAsStateWithLifecycle()
-            val darkTheme = themeMode.resolveDarkTheme(isSystemInDarkTheme())
-            LaunchedEffect(darkTheme) { applySystemBarAppearance(darkTheme) }
-            WeatherAppTheme(darkTheme = darkTheme) {
-                WeatherRoot(
-                    viewModel = viewModel,
-                    appearanceViewModel = container.appearanceViewModel,
-                )
+            val language by container.languageViewModel.language.collectAsStateWithLifecycle()
+            AppLanguageScope(language) {
+                val themeMode by container.appearanceViewModel.themeMode.collectAsStateWithLifecycle()
+                val darkTheme = themeMode.resolveDarkTheme(isSystemInDarkTheme())
+                LaunchedEffect(darkTheme) { applySystemBarAppearance(darkTheme) }
+                WeatherAppTheme(darkTheme = darkTheme) {
+                    WeatherRoot(
+                        viewModel = viewModel,
+                        appearanceViewModel = container.appearanceViewModel,
+                        languageViewModel = container.languageViewModel,
+                    )
+                }
             }
         }
         if (savedInstanceState == null) handleWidgetLaunch(intent)

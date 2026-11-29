@@ -2,7 +2,9 @@ package com.example.weatherapp.testing
 
 import com.example.weatherapp.data.local.CachedForecast
 import com.example.weatherapp.data.local.ForecastCacheStore
+import com.example.weatherapp.data.local.LanguageStore
 import com.example.weatherapp.data.local.SettingsStore
+import com.example.weatherapp.data.local.SystemLocaleSync
 import com.example.weatherapp.data.local.ThemeStore
 import com.example.weatherapp.data.remote.OpenMeteoForecastApi
 import com.example.weatherapp.data.remote.OpenMeteoGeocodingApi
@@ -11,6 +13,7 @@ import com.example.weatherapp.data.remote.dto.DailyDto
 import com.example.weatherapp.data.remote.dto.ForecastResponseDto
 import com.example.weatherapp.data.remote.dto.GeocodingResponseDto
 import com.example.weatherapp.data.remote.dto.HourlyDto
+import com.example.weatherapp.domain.model.AppLanguage
 import com.example.weatherapp.domain.model.LocationSettings
 import com.example.weatherapp.domain.model.ThemeMode
 import kotlinx.coroutines.flow.Flow
@@ -46,6 +49,51 @@ class InMemoryThemeStore(
         state.value = mode
         savedModes += mode
         return true
+    }
+}
+
+/**
+ * Language store backed by a state flow. A null [initial] is an installation without a language yet,
+ * which is the situation a first start or an upgrade from an older version finds.
+ */
+class InMemoryLanguageStore(
+    initial: AppLanguage? = null,
+    private val failSave: Boolean = false,
+) : LanguageStore {
+
+    /** Current value, so a test can check what the next start of the app would read back. */
+    val state = MutableStateFlow(initial)
+
+    override val language: Flow<AppLanguage?> = state
+
+    val savedLanguages = mutableListOf<AppLanguage>()
+
+    override suspend fun save(language: AppLanguage): Boolean {
+        if (failSave) return false
+        state.value = language
+        savedLanguages += language
+        return true
+    }
+}
+
+/**
+ * Language mirror of the framework, replaced by fixed answers: [storedInSystem] is the choice a user
+ * made in the per-app language settings of Android and [processLanguage] is the language this
+ * process resolved its resources in. [applied] records what the app handed back to the system.
+ */
+class FixedSystemLocaleSync(
+    private val storedInSystem: AppLanguage? = null,
+    private val processLanguage: AppLanguage = AppLanguage.ENGLISH,
+) : SystemLocaleSync {
+
+    val applied = mutableListOf<AppLanguage>()
+
+    override fun storedInSystem(): AppLanguage? = storedInSystem
+
+    override fun currentProcessLanguage(): AppLanguage = processLanguage
+
+    override fun apply(language: AppLanguage) {
+        applied += language
     }
 }
 
