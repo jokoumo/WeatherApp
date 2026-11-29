@@ -11,6 +11,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
+import com.example.weatherapp.domain.HOUR_CYCLE_KEY
 import com.example.weatherapp.domain.model.AppLanguage
 import java.util.Locale
 
@@ -39,8 +40,6 @@ import java.util.Locale
  */
 val LocalAppLanguage = compositionLocalOf { AppLanguage.ENGLISH }
 
-/**`n * The hour-cycle preference, carried in the locale.`n *`n * CLDR calls this preference "hours"; the language tag writes it as the two-letter transform "hu",`n * which is the only form a locale accepts. "h23" is a clock through zero (14:30), "h12" the clock with`n * ante meridiem and post meridiem (2:30 PM).`n */
-private const val HOURS_KEY = "hu"
 private const val HOUR_CYCLE_12 = "h12"
 private const val HOUR_CYCLE_24 = "h23"
 private const val SETTINGS_TWELVE = "12"
@@ -77,7 +76,7 @@ fun Context.clockAwareLocale(language: AppLanguage): Locale {
     val hourCycle = statedHourCycle() ?: return language.locale
     return Locale.Builder()
         .setLocale(language.locale)
-        .setUnicodeLocaleKeyword(HOURS_KEY, hourCycle)
+        .setUnicodeLocaleKeyword(HOUR_CYCLE_KEY, hourCycle)
         .build()
 }
 
@@ -175,7 +174,3 @@ private class LocalizedContext(
         return LocalizedContext(baseContext, childResources)
     }
 }
-
-/** The language this context resolves its resources in, judged by its primary locale. */
-fun Context.resolvedAppLanguage(): AppLanguage =
-    AppLanguage.forLocale(resources.configuration.locales.get(0)) ?: AppLanguage.ENGLISH

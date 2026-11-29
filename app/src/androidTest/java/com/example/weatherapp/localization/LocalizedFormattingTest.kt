@@ -73,6 +73,13 @@ class LocalizedFormattingTest {
 
         val german = context.clockAwareLocale(AppLanguage.GERMAN)
         val english = context.clockAwareLocale(AppLanguage.ENGLISH)
+        val expectedCycle = when (twentyFourHour) {
+            true -> "h23"
+            false -> "h12"
+            null -> null
+        }
+        assertEquals(expectedCycle, german.getUnicodeLocaleType("hc"))
+        assertEquals(expectedCycle, english.getUnicodeLocaleType("hc"))
 
         assertEquals(
             "German clock on a device stating '$statedByTheDevice'",

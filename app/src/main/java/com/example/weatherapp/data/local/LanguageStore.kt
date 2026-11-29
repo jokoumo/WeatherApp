@@ -15,9 +15,9 @@ import java.io.IOException
 /**
  * Persistent application language.
  *
- * This is the **authoritative** record of the language the user chose; Android's per-app language
- * setting mirrors it (see [SystemLocaleSync]) so that the system, a fresh process and the home
- * screen widgets resolve the same texts. The value stays separate from [ThemeStore] and
+ * This is the durable record of the language the user chose. The running process shares the
+ * effective language through its language model and publishes it to Android via [SystemLocaleSync].
+ * The value stays separate from [ThemeStore] and
  * [SettingsStore] on purpose: writing a language must never rewrite the saved locations, and the
  * location code never has to think about languages. All three stores share one DataStore file and
  * each of them only touches its own key.
@@ -47,7 +47,9 @@ class DataStoreLanguageStore(
     override val language: Flow<AppLanguage?> = dataStore.data
         .catch { throwable ->
             // A broken preferences file must not break the UI: it simply means "no language yet".
-            if (throwable is IOException) emit(emptyPreferences()) else throw throwable
+            if (throwable !is IOException) throw throwable
+            Log.w(TAG, "Language preference could not be read", throwable)
+            emit(emptyPreferences())
         }
         .map { preferences -> decodeLanguage(preferences[KEY_LANGUAGE]) }
 

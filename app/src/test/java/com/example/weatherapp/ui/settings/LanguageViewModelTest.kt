@@ -1,6 +1,7 @@
 package com.example.weatherapp.ui.settings
 
 import com.example.weatherapp.data.local.LanguageStore
+import com.example.weatherapp.data.local.SystemLocaleSync
 import com.example.weatherapp.domain.model.AppLanguage
 import com.example.weatherapp.testing.FakeLanguageStore
 import com.example.weatherapp.testing.FakeSystemLocaleSync
@@ -8,6 +9,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -196,8 +198,10 @@ class LanguageViewModelTest {
         chosenInSystemSettings = AppLanguage.ENGLISH,
         processLanguage = AppLanguage.ENGLISH,
     ) { model, store, _, _ ->
-        AppLanguage.entries.forEach { model.setLanguage(it) }
-        advanceUntilIdle()
+        AppLanguage.entries.forEach {
+            model.setLanguage(it)
+            advanceUntilIdle()
+        }
 
         assertEquals(AppLanguage.entries, store.savedLanguages)
         assertEquals(AppLanguage.ENGLISH, model.language.value)
@@ -237,6 +241,125 @@ class LanguageViewModelTest {
 
         model.setLanguage(AppLanguage.ENGLISH)
         assertFalse(model.persistenceFailed.value)
+    }
+
+    @Test
+    fun rapidSelectionsSkipSupersededQueuedWritesAndSuppressObsoleteFailures() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        try {
+            for (initial in AppLanguage.entries) {
+                val other = AppLanguage.entries.single { it != initial }
+                val firstSave = CompletableDeferred<Boolean>()
+                val latestSave = CompletableDeferred<Boolean>()
+                val store = GatedStore(initial, firstSave, latestSave)
+                val system = MutableSystemLocale(initial)
+                val redraws = mutableListOf<AppLanguage>()
+                val obsoleteRedraw = CompletableDeferred<Unit>()
+                val model = LanguageViewModel(store, system) {
+                    if (it == other) obsoleteRedraw.await()
+                    redraws += it
+                }
+                runCurrent()
+
+                model.setLanguage(other)
+                runCurrent() // The first write and redraw are already suspended.
+                model.setLanguage(initial)
+                model.setLanguage(other)
+                model.setLanguage(initial)
+                runCurrent()
+                assertEquals(initial, model.language.value)
+                assertEquals(initial, system.choice)
+                assertEquals(listOf(initial), redraws)
+                assertEquals(listOf(other), store.writes)
+
+                firstSave.complete(false)
+                obsoleteRedraw.complete(Unit)
+                runCurrent()
+                assertFalse(model.persistenceFailed.value)
+                assertEquals(initial, store.language.value)
+                assertEquals(listOf(other), store.writes)
+                assertEquals(listOf(initial), redraws)
+
+                // An older successful write may finish, but the latest selection is saved after it.
+                model.setLanguage(other)
+                runCurrent()
+                model.setLanguage(initial)
+                latestSave.complete(true)
+                advanceUntilIdle()
+                assertEquals(listOf(other, other, initial), store.writes)
+                assertEquals(initial, store.language.value)
+            }
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
+    @Test
+    fun failedSelectionCanBeRetriedAndSystemChoiceSurvivesARecreatedModel() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        try {
+            val rejected = CompletableDeferred(false)
+            val retry = CompletableDeferred(true)
+            val store = GatedStore(AppLanguage.GERMAN, rejected, retry)
+            val system = MutableSystemLocale(AppLanguage.GERMAN)
+            val redraws = mutableListOf<AppLanguage>()
+            val model = LanguageViewModel(store, system) { redraws += it }
+            runCurrent()
+
+            model.setLanguage(AppLanguage.ENGLISH)
+            runCurrent()
+            assertEquals(AppLanguage.ENGLISH, model.language.value)
+            assertEquals(AppLanguage.ENGLISH, system.choice)
+            assertEquals(AppLanguage.GERMAN, store.language.value)
+            assertTrue(model.persistenceFailed.value)
+
+            val restartedStore = GatedStore(requireNotNull(store.language.value))
+            val restarted = LanguageViewModel(restartedStore, system)
+            assertEquals(AppLanguage.ENGLISH, restarted.language.value)
+            runCurrent()
+            assertEquals(AppLanguage.ENGLISH, restartedStore.language.value)
+            assertFalse(restarted.persistenceFailed.value)
+
+            model.setLanguage(AppLanguage.ENGLISH)
+            runCurrent()
+            assertFalse(model.persistenceFailed.value)
+            assertEquals(AppLanguage.ENGLISH, store.language.value)
+            assertEquals(listOf(AppLanguage.ENGLISH, AppLanguage.ENGLISH), store.writes)
+            assertEquals(listOf(AppLanguage.ENGLISH), redraws)
+
+            system.choice = AppLanguage.GERMAN
+            model.onSystemLanguageChanged()
+            runCurrent()
+            assertEquals(AppLanguage.GERMAN, model.language.value)
+            assertEquals(AppLanguage.GERMAN, store.language.value)
+            assertEquals(listOf(AppLanguage.ENGLISH, AppLanguage.GERMAN), redraws)
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
+    private class GatedStore(
+        initial: AppLanguage,
+        vararg results: CompletableDeferred<Boolean>,
+    ) : LanguageStore {
+        override val language = MutableStateFlow<AppLanguage?>(initial)
+        val writes = mutableListOf<AppLanguage>()
+        private val pending = ArrayDeque(results.toList())
+
+        override suspend fun save(language: AppLanguage): Boolean {
+            writes += language
+            val saved = pending.removeFirstOrNull()?.await() ?: true
+            if (saved) this.language.value = language
+            return saved
+        }
+    }
+
+    private class MutableSystemLocale(var choice: AppLanguage) : SystemLocaleSync {
+        override fun currentProcessLanguage() = choice
+        override fun storedInSystem() = choice
+        override fun apply(language: AppLanguage) {
+            choice = language
+        }
     }
 
     /**

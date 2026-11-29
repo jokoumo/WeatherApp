@@ -90,7 +90,7 @@ class AppContainer(private val context: Context) {
     }
 
     /** Third preference in the same file: the language, with a key of its own. */
-    val languageStore: LanguageStore by lazy {
+    private val languageStore: LanguageStore by lazy {
         DataStoreLanguageStore(preferencesDataStore)
     }
 
@@ -123,7 +123,7 @@ class AppContainer(private val context: Context) {
     val languageViewModel: LanguageViewModel = LanguageViewModel(
         languageStore = languageStore,
         systemLocaleSync = systemLocaleSync,
-        languageApplied = { _ -> widgetRefreshCoordinator.redrawFromCache() },
+        languageApplied = { _ -> widgetRefreshCoordinator.updateWidgetViews() },
     )
 
     val locationRepository: LocationRepository by lazy {

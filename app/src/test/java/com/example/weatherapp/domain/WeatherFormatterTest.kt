@@ -105,10 +105,27 @@ class WeatherFormatterTest {
     }
 
     private fun twelveHour(locale: Locale): Locale =
-        Locale.Builder().setLocale(locale).setUnicodeLocaleKeyword("hu", "h12").build()
+        Locale.Builder().setLocale(locale).setUnicodeLocaleKeyword("hc", "h12").build()
 
     private fun twentyFourHour(locale: Locale): Locale =
-        Locale.Builder().setLocale(locale).setUnicodeLocaleKeyword("hu", "h23").build()
+        Locale.Builder().setLocale(locale).setUnicodeLocaleKeyword("hc", "h23").build()
+
+    @Test
+    fun unicodeHourCyclesDistinguishMidnightAndNoon() {
+        val midnight = LocalDateTime.of(2026, 11, 22, 0, 5)
+        val noon = midnight.plusHours(12)
+        val expected = mapOf(
+            "h11" to ("0:05 AM" to "0:05 PM"),
+            "h12" to ("12:05 AM" to "12:05 PM"),
+            "h23" to ("00:05" to "12:05"),
+            "h24" to ("24:05" to "12:05"),
+        )
+        expected.forEach { (cycle, times) ->
+            val locale = Locale.forLanguageTag("en-u-example-hc-$cycle")
+            assertEquals(times.first, formatter.clockTime(locale, midnight))
+            assertEquals(times.second, formatter.clockTime(locale, noon))
+        }
+    }
 
     @Test
     fun `instants are rendered in the location time zone including daylight saving`() {

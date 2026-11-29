@@ -14,15 +14,14 @@ import com.example.weatherapp.domain.model.AppLanguage
  * it - which is how the widget picker of the launcher, the `initialLayout` of a widget and a cold
  * start of the app all land in the right language without the app doing anything.
  *
- * [LanguageStore] stays the authority and this class only *mirrors* it:
+ * The language model coordinates the effective language and [LanguageStore]. This class bridges
+ * both in-app choices and changes made through Android settings:
  *
  * - [currentProcessLanguage] reads what this process already resolves its resources in. It is a
  *   plain configuration read, so it is available synchronously before the very first frame.
  * - [storedInSystem] reads the choice Android holds for this app, which is how a language picked in
  *   the system settings becomes known to the app.
- * - [apply] writes the mirror. It is deliberately called only when the effective language changed,
- *   never on a read, so the framework update cannot trigger another DataStore write and another
- *   framework update.
+ * - [apply] publishes the effective language and skips writes when Android already holds it.
  *
  * No AppCompat is involved: the app targets Android 13 and up, where [LocaleManager] is a public
  * platform API, and `AppCompatDelegate.setApplicationLocales` would add a support library whose
@@ -46,8 +45,7 @@ interface SystemLocaleSync {
 
     /**
      * Tells Android which language the app uses. A failure is logged and ignored: the app keeps
-     * working in the language it resolved on its own, and the caller reports that the choice is not
-     * permanent when the preference could not be stored either.
+     * working in the language it resolved on its own. The preference store reports its own result.
      */
     fun apply(language: AppLanguage)
 }

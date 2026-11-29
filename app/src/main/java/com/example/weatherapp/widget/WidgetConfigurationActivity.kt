@@ -58,6 +58,7 @@ import com.example.weatherapp.ui.components.SecondaryScreenHeader
 import com.example.weatherapp.ui.locations.LocationListItem
 import com.example.weatherapp.ui.locations.LocationSearchField
 import com.example.weatherapp.ui.locations.LocationSearchResults
+import com.example.weatherapp.ui.localization.AppLanguageScope
 import com.example.weatherapp.ui.theme.WeatherAppTheme
 
 /**
@@ -103,36 +104,39 @@ class WidgetConfigurationActivity : ComponentActivity() {
         }
         enableEdgeToEdge()
         setContent {
-            val themeMode by container.appearanceViewModel.themeMode.collectAsStateWithLifecycle()
-            WeatherAppTheme(darkTheme = themeMode.resolveDarkTheme(isSystemInDarkTheme())) {
-                val state by viewModel.uiState.collectAsStateWithLifecycle()
-                BackHandler(enabled = state.isSaving || state.search.query.isNotEmpty()) {
-                    if (!state.isSaving) viewModel.clearSearch()
-                }
-                // The screen closes itself only after the configuration really is in storage.
-                LaunchedEffect(state.saved) {
-                    if (state.saved) {
-                        setResult(
-                            RESULT_OK,
-                            Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId),
-                        )
-                        finish()
+            val language by container.languageViewModel.language.collectAsStateWithLifecycle()
+            AppLanguageScope(language) {
+                val themeMode by container.appearanceViewModel.themeMode.collectAsStateWithLifecycle()
+                WeatherAppTheme(darkTheme = themeMode.resolveDarkTheme(isSystemInDarkTheme())) {
+                    val state by viewModel.uiState.collectAsStateWithLifecycle()
+                    BackHandler(enabled = state.isSaving || state.search.query.isNotEmpty()) {
+                        if (!state.isSaving) viewModel.clearSearch()
                     }
+                    // The screen closes itself only after the configuration really is in storage.
+                    LaunchedEffect(state.saved) {
+                        if (state.saved) {
+                            setResult(
+                                RESULT_OK,
+                                Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId),
+                            )
+                            finish()
+                        }
+                    }
+                    WidgetConfigurationScreen(
+                        state = state,
+                        onBack = { if (!state.isSaving) finish() },
+                        onModeSelected = viewModel::onModeSelected,
+                        onQueryChange = viewModel::onSearchQueryChange,
+                        onLocationPicked = viewModel::onLocationPicked,
+                        onSave = viewModel::save,
+                    )
                 }
-                WidgetConfigurationScreen(
-                    state = state,
-                    onBack = { if (!state.isSaving) finish() },
-                    onModeSelected = viewModel::onModeSelected,
-                    onQueryChange = viewModel::onSearchQueryChange,
-                    onLocationPicked = viewModel::onLocationPicked,
-                    onSave = viewModel::save,
-                )
             }
         }
     }
 }
 
-/** German label of a widget location mode. */
+/** Localized label of a widget location mode. */
 @StringRes
 fun WidgetLocationMode.labelRes(): Int = when (this) {
     WidgetLocationMode.HOME -> R.string.widget_mode_home
@@ -140,7 +144,7 @@ fun WidgetLocationMode.labelRes(): Int = when (this) {
     WidgetLocationMode.FIXED -> R.string.widget_mode_fixed
 }
 
-/** German explanation of what choosing this mode means for the widget. */
+/** Localized explanation of how the widget chooses its location. */
 @StringRes
 fun WidgetLocationMode.summaryRes(): Int = when (this) {
     WidgetLocationMode.HOME -> R.string.widget_mode_home_description

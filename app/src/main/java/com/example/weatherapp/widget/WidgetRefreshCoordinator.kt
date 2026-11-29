@@ -84,6 +84,11 @@ class WidgetRefreshCoordinator(
     /** Redraw local dates and clock-dependent labels using the existing forecast. */
     suspend fun redrawFromCache() {
         container.widgetDataProvider.invalidateRendering()
+        updateWidgetViews()
+    }
+
+    /** Wake Glance sessions that have ended. Active sessions already observe presentation state. */
+    internal suspend fun updateWidgetViews() {
         liveWidgetIds().forEach { WidgetRendering.update(context, it) }
     }
 

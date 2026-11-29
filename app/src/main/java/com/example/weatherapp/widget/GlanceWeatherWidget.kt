@@ -7,6 +7,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
 import androidx.glance.LocalContext
@@ -20,15 +21,16 @@ import androidx.glance.appwidget.action.actionStartActivity
 import androidx.glance.appwidget.provideContent
 import com.example.weatherapp.R
 import com.example.weatherapp.WeatherApplication
+import com.example.weatherapp.domain.model.AppLanguage
 import com.example.weatherapp.ui.localization.localized
 import com.example.weatherapp.ui.localization.clockAwareLocale
-import com.example.weatherapp.ui.localization.resolvedAppLanguage
 import com.example.weatherapp.widget.presentation.WidgetSizeClass
 import com.example.weatherapp.widget.presentation.WidgetSizes
 import com.example.weatherapp.widget.presentation.WidgetSurface
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import java.util.Locale
 
@@ -36,26 +38,34 @@ abstract class GlanceWeatherWidget : GlanceAppWidget(errorUiLayout = R.layout.wi
 
     override val sizeMode: SizeMode = SizeMode.Exact
 
-    final override suspend fun provideGlance(context: Context, id: GlanceId): Unit = coroutineScope {
+    final override suspend fun provideGlance(context: Context, id: GlanceId) {
         val widgetId = GlanceAppWidgetManager(context).getAppWidgetId(id)
         val container = (context.applicationContext as WeatherApplication).container
-        val rendering = container.widgetDataProvider.rendering(widgetId).catch { failure ->
+        provideWeatherContent(
+            context,
+            widgetId,
+            container.widgetDataProvider.rendering(widgetId),
+            container.languageViewModel.language,
+        )
+    }
+
+    internal suspend fun provideWeatherContent(
+        context: Context,
+        widgetId: Int,
+        weather: Flow<WidgetDataProvider.Rendering>,
+        effectiveLanguage: StateFlow<AppLanguage>,
+    ): Unit = coroutineScope {
+        val rendering = weather.catch { failure ->
             Log.w(TAG, "Could not read widget data", failure)
             emit(WidgetDataProvider.Rendering(null, null))
         }.stateIn(this)
 
-        // A widget is written by this process and only drawn by the launcher, so the language of
-        // its text and of its numbers is decided here. The stored preference is the authority; the
-        // language of this process is the fallback for the rare case that nothing is stored yet,
-        // which is the same order the app itself follows. Reading it is a suspending read of a
-        // flow, never a blocking one, and this function already runs in a coroutine.
-        val language = container.languageStore.language.first() ?: context.resolvedAppLanguage()
-        // A clock the device states explicitly also shapes the numbers on the home screen, exactly as
-        // it shapes them in the app.
-        val locale = context.clockAwareLocale(language)
-
         provideContent {
             val state by rendering.collectAsState()
+            // Glance can reuse this composition on update(). Observe language independently of weather.
+            val language by effectiveLanguage.collectAsState()
+            val locale = context.clockAwareLocale(language)
+            val localizedContext = remember(context, language) { context.localized(language) }
             val sizeClass = WidgetSizes.sizeClassFor(LocalSize.current)
             val configuration = state.configuration
             val surface = if (configuration != null) {
@@ -69,7 +79,7 @@ abstract class GlanceWeatherWidget : GlanceAppWidget(errorUiLayout = R.layout.wi
             // given. Handing it a context of the selected language is what keeps a translated label
             // and the value next to it in the same language, even in the moment right after the user
             // picked another one.
-            CompositionLocalProvider(LocalContext provides context.localized(language)) {
+            CompositionLocalProvider(LocalContext provides localizedContext) {
                 WidgetSurface(modifier = surface) {
                     WeatherContent(locale, state.data, sizeClass)
                 }

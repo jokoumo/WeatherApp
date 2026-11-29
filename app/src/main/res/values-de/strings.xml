@@ -186,7 +186,7 @@
     <string name="language_english">English</string>
     <string name="language_german_summary">Die App zeigt alle Texte auf Deutsch.</string>
     <string name="language_english_summary">Die App zeigt alle Texte auf Englisch.</string>
-    <string name="language_persistence_failed">Die Auswahl konnte nicht dauerhaft gespeichert werden. Sie gilt bis zum Neustart der App.</string>
+    <string name="language_persistence_failed">App und Widgets verwenden die gewählte Sprache, aber sie konnte nicht in der App gespeichert werden. Wähle die Sprache erneut aus, um es noch einmal zu versuchen.</string>
 
     <!-- About screen -->
     <string name="about_screen_title">Infos</string>

@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.weatherapp.data.local.LanguageStore
 import com.example.weatherapp.data.local.SystemLocaleSync
 import com.example.weatherapp.domain.model.AppLanguage
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -32,9 +33,8 @@ import kotlinx.coroutines.sync.withLock
  * again for an installation that already has a language - an upgrade from 1.2.2 initializes the one
  * missing key and leaves every other preference alone.
  *
- * **Authority.** [LanguageStore] is the authority, [SystemLocaleSync] is the mirror. The mirror is
- * written when the effective language changes and never while merely reading it, which is what stops
- * a framework update from triggering a write that triggers another framework update.
+ * [language] is the effective language for this process. [LanguageStore] saves it for future
+ * sessions, and [SystemLocaleSync] publishes it to Android.
  */
 class LanguageViewModel(
     private val languageStore: LanguageStore,
@@ -45,6 +45,7 @@ class LanguageViewModel(
 
     /** The language this process resolved its resources in before the app had any say. */
     private val processLanguage = systemLocaleSync.currentProcessLanguage()
+    private var observedSystemLanguage = systemLocaleSync.storedInSystem()
 
     private val _language = MutableStateFlow(processLanguage)
     val language: StateFlow<AppLanguage> = _language.asStateFlow()
@@ -54,6 +55,8 @@ class LanguageViewModel(
 
     private val writes = Mutex()
     private var selectionRevision = 0L
+    private var persistedLanguage: AppLanguage? = null
+    private var widgetRedraw: Job? = null
 
     init {
         viewModelScope.launch {
@@ -68,28 +71,12 @@ class LanguageViewModel(
                 else -> stored
             }
             if (selectionRevision != 0L) return@launch
-            val changedForThisProcess = resolved != _language.value
+            persistedLanguage = stored
+            val redraw = resolved != _language.value || stored != resolved
             _language.value = resolved
-            // The authority is written when it does not yet hold the language that is now in
-            // effect: on a first start, and when a choice made in the system settings has been
-            // reconciled into the app. A start that only confirms the stored value writes nothing.
-            if (stored == null || stored != resolved) {
-                _persistenceFailed.value = !languageStore.save(resolved)
-            }
-            // The mirror is offered the language on every start. The implementation itself stays
-            // quiet when Android already holds that value, so this repairs a mirror that drifted
-            // apart from the authority without ever writing the same value twice.
-            systemLocaleSync.apply(resolved)
-            // The widgets are redrawn when the language they were last drawn in is not the language
-            // that is now in effect: a first start or an upgrade that initialized the preference, an
-            // external choice from the system settings that this process picked up on its way, or a
-            // change this process itself applied. A plain start that confirms the stored value
-            // redraws nothing.
-            val preferenceWasMissing = stored == null
-            val pickedUpFromSystemSettings = chosenInSystemSettings != null && chosenInSystemSettings != stored
-            if (changedForThisProcess || preferenceWasMissing || pickedUpFromSystemSettings) {
-                languageApplied(resolved)
-            }
+            publishSystemLanguage(resolved)
+            if (redraw) redrawWidgets(resolved)
+            persist(resolved, revision = 0L)
         }
     }
 
@@ -101,18 +88,43 @@ class LanguageViewModel(
      * offer a retry instead of failing silently.
      */
     fun setLanguage(language: AppLanguage) {
+        select(language, publishToSystem = true)
+    }
+
+    /** Reconciles an explicit Android per-app language change while this process is alive. */
+    fun onSystemLanguageChanged() {
+        val chosen = systemLocaleSync.storedInSystem()
+        if (chosen == observedSystemLanguage) return
+        observedSystemLanguage = chosen
+        if (chosen != null && chosen != language.value) select(chosen, publishToSystem = false)
+    }
+
+    private fun select(language: AppLanguage, publishToSystem: Boolean) {
+        val changed = language != _language.value
         val revision = ++selectionRevision
         _language.value = language
         _persistenceFailed.value = false
-        // Publish the mirror first: a fresh process, the launcher's widget picker and the widgets
-        // themselves must not fall behind the language the user is looking at.
+        if (publishToSystem) publishSystemLanguage(language)
+        if (changed) redrawWidgets(language)
+        viewModelScope.launch { persist(language, revision) }
+    }
+
+    private fun publishSystemLanguage(language: AppLanguage) {
         systemLocaleSync.apply(language)
-        viewModelScope.launch {
-            writes.withLock {
-                val saved = languageStore.save(language)
-                languageApplied(language)
-                if (revision == selectionRevision) _persistenceFailed.value = !saved
-            }
+        observedSystemLanguage = systemLocaleSync.storedInSystem()
+    }
+
+    private fun redrawWidgets(language: AppLanguage) {
+        widgetRedraw?.cancel()
+        widgetRedraw = viewModelScope.launch { languageApplied(language) }
+    }
+
+    private suspend fun persist(language: AppLanguage, revision: Long) = writes.withLock {
+        if (revision != selectionRevision) return@withLock
+        val saved = persistedLanguage == language || languageStore.save(language)
+        if (saved) persistedLanguage = language
+        if (revision == selectionRevision) {
+            _persistenceFailed.value = !saved
         }
     }
 }

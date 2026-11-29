@@ -17,6 +17,7 @@
         android:theme="@style/Theme.WeatherApp">
         <activity
             android:name=".MainActivity"
+            android:configChanges="locale|layoutDirection"
             android:exported="true"
             android:theme="@style/Theme.WeatherApp"
             android:windowSoftInputMode="adjustResize">
@@ -34,6 +35,7 @@
         -->
         <activity
             android:name=".widget.WidgetConfigurationActivity"
+            android:configChanges="locale|layoutDirection"
             android:exported="true"
             android:label="@string/widget_configure_title"
             android:windowSoftInputMode="adjustResize"

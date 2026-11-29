@@ -5,7 +5,7 @@ weather data from [Open-Meteo](https://open-meteo.com/) for a configurable home 
 number of favourite locations and any place that was just looked at, caches responses locally,
 and works offline as long as a cached forecast exists.
 
-Created using Strata v0.2.22 with Qwen3.8-Flash-Next_IQ3_S (for first draft and groundwork using High/Max Reasoning) and OpenAI Codex with GPT-6.2 Sol (for fine-tuning and polishing using Medium Reasoning).
+Created using Strata v0.2.20-v0.2.23 with Qwen3.8-Flash-Next_IQ3_S (for first draft and groundwork) and OpenAI Codex with GPT-6.2 Sol (for fine-tuning and polishing).
 
 The application is named **WetterPlus** everywhere the user sees it — launcher label, system
 application info and the dashboard toolbar — while the application ID and package name stay
@@ -407,12 +407,11 @@ Key decisions:
   location changes; a `isStillSelected()` guard prevents a late response from overwriting a
   newer selection. Request and persistence work runs on `Dispatchers.IO`.
 - **Two languages, one source of truth.** `domain/model/AppLanguage` is a closed enum of German
-  and English. The stored value in `data/local/LanguageStore` is the authority;
-  `data/local/SystemLocaleSync` mirrors it into the framework's per-app language setting and is
-  written only when the effective language changes, so there is no write loop between the two.
-  Texts reach the user through the resource qualifier of that language, formatted values through
-  its `Locale`: every formatter takes the locale as its first argument, so nothing depends on a
-  process-wide default (see [Language](#language)).
+  and English. `LanguageStore` keeps the durable preference. The application-scoped language
+  model shares the effective language with the app, configuration and widgets.
+  `SystemLocaleSync` publishes it to Android's per-app language setting and skips a write
+  when Android already has that language. Strings resolve from localized resources and formatters
+  take the selected `Locale` as their first argument. See [Language](#language).
 - **Theme.** Static Material 3 palettes (no dynamic colour) so the gradient headers keep a
   guaranteed contrast ratio on every device. Card and sheet containers use explicit surface
   colours because the M3 elevation tint would otherwise tint the surfaces. Which palette is used
@@ -506,18 +505,17 @@ in the application - a language is a *choice*, not an open-ended value.
 **Where the texts live.** The default `values/` folder is **English**, and `values-de/` holds the
 German texts. That order is deliberate: a device with an unsupported language falls back to the
 default folder and therefore reads English, which is exactly what a French or Japanese device is
-supposed to do. Kotlin contains no user-visible sentence at all. Wording that is decided in code -
+supposed to do. Resource files supply interface labels and messages. Wording that is decided in code -
 relative update times, day-period durations, compass directions, the "yesterday" form - lives in
 `domain/WeatherFormatter`, which keys it by language because a JVM unit test has no resources; the
 plural forms those words need are chosen there too, since the number they belong to is already a
 value in code. Everything else is a resource id.
 
-**One source of truth.** The stored value under the key `app_language` (`data/local/LanguageStore`,
-same DataStore file as the locations and the theme, own key) is the authority. Android's per-app
-language setting is a **mirror**, handled by `data/local/SystemLocaleSync` through
-`android.app.LocaleManager.setApplicationLocales`; it is written when the effective language
-changes and never while merely reading it, and the implementation returns early when the framework
-already holds that tag. That is what keeps the two from chasing each other in a write loop.
+**Effective and saved language.** The application-scoped `LanguageViewModel` exposes the
+effective session language as a `StateFlow`. `LanguageStore` saves that choice under
+`app_language`, in the same DataStore file as locations and theme. `SystemLocaleSync` publishes
+the effective choice through Android's `LocaleManager` and skips redundant framework writes.
+The active process also reconciles explicit per-app language changes made in Android settings.
 `res/xml/locales_config.xml` (`localeConfig` in the manifest) tells the system which languages the
 app can speak, so the language entry in the Android app settings offers Deutsch and English too.
 
@@ -539,14 +537,16 @@ language before the app ran any code. The stored value is confirmed a moment lat
 disagree, the difference is applied as an ordinary state change. Nothing reads DataStore on the
 main thread, and no AppCompat activity is needed for per-app language support (minSdk is 33).
 
-**How a screen gets its language.** `MainActivity` wraps its content in
+**How a screen gets its language.** `MainActivity` and `WidgetConfigurationActivity` wrap their content in
 `ui/localization/AppLanguageScope`, which provides a `Context` built with
 `createConfigurationContext` for the selected language (so every `stringResource` resolves in it)
 and the same language as `LocalAppLocale` for the composables that format values. The same `Locale`
 is then passed to every formatter call: `WeatherFormatter` takes the locale as the **first**
 argument of every function, the widget content builders take it the same way. There is no global
 mutable locale, and `Locale.getDefault()` is never used for user-visible output, so one screen can
-never be formatted in a language another screen is speaking.
+never be formatted in a language another screen is speaking. Locale changes preserve the
+configuration activity's selection, search and validation state. The activity's ViewModel also
+retains that state during Android activity recreation.
 
 **What changes with the language.**
 
@@ -562,8 +562,8 @@ never be formatted in a language another screen is speaking.
 | Min/max on screen | 7/15 °C | 7/15 °C |
 
 The clock follows the **device**: when the system states a clock - the "Use 24-hour format" toggle -
-the app folds that statement into the locale it formats with (the CLDR hour-cycle keyword, written
-`hu` in a language tag), so a phone set to 12-hour mode reads 2:30 PM in German as well as in English,
+the app folds that statement into the locale it formats with (the Unicode `hc` hour-cycle
+keyword), so a phone set to 12-hour mode reads 2:30 PM in German as well as in English,
 while a device that states nothing falls back to the convention of the language (the shapes in the
 table above). `adb shell settings put system time_12_24 12` and `24` on an emulator, and the app
 follows both. The shapes themselves stay stated as patterns, so a device, a unit test and a build
@@ -576,9 +576,13 @@ attached to the day it starts on regardless of language.
 **Switching is immediate and local.** The language page is a destination below settings
 ("Darstellung", "Sprache", "Datenschutz", "Infos"). Choosing an option applies it to the running
 app right away - the page itself, every other screen, the dates and numbers and the condition texts
-change while the user stays where they are - and stores it afterwards; a failing write keeps the
-language for the session and says so on the page. No activity restart, no delay, no reload of the
-weather. The two options are named **Deutsch** and **English** in both resource folders, because a
+change while the user stays where they are. Preference writes are serialized, superseded queued
+selections are skipped, and only the latest selection can report a save failure. If saving fails,
+all running screens and widgets still use the effective language and selecting it again retries
+the write. On restart an explicit language held by Android is reconciled first. If Android has no
+explicit language, the app uses the saved preference, then the first-launch fallback if needed.
+The language change keeps the current screen and uses the existing forecast. The two options are
+named **Deutsch** and **English** in both resource folders, because a
 list that offered "German/Deutsch" depending on the current language is no help to someone who
 cannot read the language the app is currently speaking.
 
@@ -590,13 +594,14 @@ new window: the two sheets re-enter the language inside their content (`AppWindo
 the confirmation dialog reads its words on the screen and hands the finished strings to its window.
 The instrumented test `LocalizedScopeTest` keeps both patterns honest.
 
-**Widgets follow without a request.** Each Glance provider reads the stored language before it
-composes and wraps its content in a localized `LocalContext`, passing the `Locale` to its content
-builder; the launcher only draws the resulting views. A language change therefore redraws every
-existing widget through `WidgetRefreshCoordinator.redrawFromCache()`: same app widget ids, same
-configured locations, same cached forecast, and no call to the weather service. The framework's
-`ACTION_LOCALE_CHANGED` broadcast triggers the same cache-only redraw, and the widget picker
-previews carry their own per-language samples ("Nov 28" in English, "28.11." in German).
+**Widgets follow without a request.** Version 1.3.0 captured the saved language before
+`provideContent`. Glance could reuse that composition on update, so the weather state refreshed
+while the language stayed fixed. Since 1.3.1, each active composition observes the effective
+session language and resolves both its resource context and formatter locale again on a switch.
+`WidgetRefreshCoordinator` wakes ended sessions using the same widget IDs. Language switching
+preserves configured locations and reuses rendered weather in active sessions. A restarted
+session reads local forecast data from the cache. Both paths are local to the device.
+The launcher previews carry per-language sample resources ("Nov 28" in English, "28.11." in German).
 
 **Accessibility.** Content descriptions are resources, so they are translated with the rest. The
 min/max pair keeps its compact `7/15 °C` on screen but is announced as a sentence - "Temperatur:
@@ -730,7 +735,7 @@ move it into the history, like a search result. Activity recreation resumes the 
 
 ## Versioning
 
-`app/build.gradle.kts` carries the version: `versionName = "1.3.0"` in `MAJOR.MINOR.PATCH` form
+`app/build.gradle.kts` carries the version: `versionName = "1.3.1"` in `MAJOR.MINOR.PATCH` form
 and a positive `versionCode` that only ever increases (currently 8, because the first published
 build of this repository was 1). The About screen does not repeat those numbers: it reads
 `PackageInfo.versionName` and `longVersionCode` from the installed package, so the displayed
@@ -748,7 +753,39 @@ compatible, PATCH for fixes, and `versionCode` increases by one per published bu
 | 1.2.0 | 5 | Three home-screen widgets: **Aktuelles Wetter** with up to nine information tiles, **Tagesverlauf** with four rolling day periods, and **3-Tage-Vorschau**. Every instance is configured on its own (home location, current location or a pinned place), they share one WorkManager schedule and the existing cache, and a pinned place keeps its cached forecast even after it left favourites and history. The widget configuration lives in its own DataStore file and is included in the Android backup. |
 | 1.2.1 | 6 | First placement loads cached weather and refreshes the correct instance. Configuration validates locations and keeps actions visible. All three widgets have two-cell layouts and launcher previews. |
 | 1.2.2 | 7 | Slash-separated temperature ranges, recoverable location and widget configuration saves, forecast and cache validation, stable appearance changes and safer widget navigation. |
-| 1.3.0 | 8 | Two languages: **Deutsch** and **English**, with a "Sprache" page between appearance and privacy. The primary system language decides on the first start, the choice is stored, and switching is immediate for every screen, every date and number format, every condition text and all three widgets - the widgets redraw from the existing cache, so no forecast is requested because of a language change. English is now the default resource language and German lives in `values-de/`; the app also mirrors its language into the system's per-app language setting. Locations, favourites, history, appearance, cache and widget configurations are untouched by the update. |
+| 1.3.0 | 8 | German and English language preferences, bilingual screens and widget resources, localized dates and numbers, and integration with Android's per-app language settings. English became the default resource language. |
+| 1.3.1 | 9 | Placed widgets follow language changes with cached data. Rapid changes keep the latest language, failed saves can be retried, and widget configuration follows the same language as the app. Clock formatting uses the standard Unicode hour-cycle key. |
+
+### 1.3.1 localization verification
+
+On the API 37 Pixel Launcher emulator, two existing Day Period widgets in 1.3.0 still showed
+English after the app switched to German. After upgrading to 1.3.1,
+Current Weather, Day Period and Three-Day Forecast switched in both directions in airplane mode.
+The placed widgets kept their IDs and displayed the same cached location and temperatures.
+Widget configuration switched languages when Android's per-app locale changed. The fixed
+selection survived rotation and appeared again when the saved widget was reopened. A cold
+app start in airplane mode restored the saved English choice and cached dashboard.
+
+`WidgetLanguageRenderingTest` keeps three Glance compositions running and checks their
+inflated `RemoteViews` after each switch. It covers distinct fixed locations, cached forecasts,
+missing forecasts, a failed language write and a recreated composition. The tests count cache
+reads and forecast API calls. The language model tests cover delayed and failed writes, retry
+and Android language reconciliation. Resource checks compared the English and German names,
+plural quantities and formatting placeholders.
+
+The formatter and Glance rendering tests also passed on the emulator in dark mode with the
+12-hour setting and in light mode with the 24-hour setting. The Glance tests exercise compact
+Current Weather and expanded Day Period and Three-Day Forecast layouts.
+
+| Check | 1.3.1 result |
+| --- | --- |
+| `testDebugUnitTest` | 474 passed, 0 failed, 0 skipped |
+| `connectedDebugAndroidTest` on API 37 | 210 passed, 0 failed, 0 skipped |
+| `lintDebug` | 0 errors, 15 warnings matching the 1.3.0 baseline |
+| `assembleDebug` | Signed debug APK at `app/build/outputs/apk/debug/app-debug.apk` |
+
+Emulator screenshots are in `app/build/verify/wetterplus-1.3.1/`. Launcher verification was
+limited to the API 37 Pixel Launcher emulator.
 
 ## Reliability audit for 1.2.2
 
@@ -880,9 +917,9 @@ $env:ANDROID_HOME = "$env:LOCALAPPDATA\Android\Sdk"
 
 ```powershell
 .\gradlew.bat assembleDebug          # debug APK
-.\gradlew.bat testDebugUnitTest      # unit tests (432)
+.\gradlew.bat testDebugUnitTest      # unit tests
 .\gradlew.bat lintDebug              # Android lint
-.\gradlew.bat connectedDebugAndroidTest   # 171 instrumented + Compose UI tests on a running device
+.\gradlew.bat connectedDebugAndroidTest   # instrumented and Compose UI tests on a running device
 .\gradlew.bat installDebug           # install on the connected device/emulator
 ```
 
@@ -1892,10 +1929,8 @@ what is guaranteed by the code is a composition within the 30-minute periodic in
 - The device clock is honoured: with `settings put system time_12_24` set to `24`, `12`, and unset,
   the app shows 14:30, 2:30 PM and the language's own convention respectively, in both languages
   (covered by `LocalizedFormattingTest.clockTimesFollowTheClockTheDeviceIsSetTo`).
-- **Not** exercised on a device: the three widgets being placed on the launcher and redrawn after a
-  language change (no shell route to place a widget), and an upgrade install from a 1.2.2 APK - both
-  are covered by automated tests instead (`redrawFromCache` is asserted through the language
-  callback in `LanguageViewModelTest`, the missing-key initialisation through `LanguageStore`).
+- The 1.3.0 run did not exercise placed widget language changes or install over a 1.2.2 APK.
+  Its widget checks covered the language callback. Its store tests covered missing-key initialization.
 
 ## Known limitations
 

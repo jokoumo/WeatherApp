@@ -4,13 +4,14 @@ import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
-import java.time.LocalTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
 import java.time.format.TextStyle
 import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
+
+/** The Unicode locale keyword for the hour cycle. */
+internal const val HOUR_CYCLE_KEY = "hc"
 
 /**
  * Locale-sensitive formatting for every weather value: Celsius, km/h, millimetres, clock times and
@@ -269,24 +270,19 @@ object WeatherFormatter {
     private class Patterns(locale: Locale) {
         private val german = locale.language == "de"
 
-        /**
-         * Whether this language is read on a 24-hour clock.
-         *
-         * A locale can be told which clock to use - the application writes the device's own 12/24-hour
-         * setting into it, see [com.example.weatherapp.ui.localization.clockAwareLocale] - and that
-         * instruction wins. Without it the platform answers the question, by formatting an afternoon
-         * time and looking for a marker, which is the convention of the language where no setting
-         * speaks up. Asked once per locale, which is what keeps the shapes below, and therefore the
-         * output of a phone, a unit test and a build server, stated explicitly.
-         */
-        private val twentyFourHour = when (requestedHourCycle(locale)) {
-            HOUR_CYCLE_TWELVE -> false
-            HOUR_CYCLE_TWENTY_FOUR, HOUR_CYCLE_TWENTY_FOUR_ALT -> true
-            else -> prefersTwentyFourHour(locale)
+        // Explicit patterns keep the clock shape consistent across platform locale data versions.
+        private val hourPattern = when (locale.getUnicodeLocaleType(HOUR_CYCLE_KEY)) {
+            "h11" -> "K"
+            "h12" -> "h"
+            "h23" -> "HH"
+            "h24" -> "kk"
+            else -> if (german) "HH" else "h"
         }
+        private val dayPeriod = if (hourPattern == "h" || hourPattern == "K") " a" else ""
+        private val timePattern = "$hourPattern:mm$dayPeriod"
 
-        val time: DateTimeFormatter = formatter(if (twentyFourHour) "HH:mm" else "h:mm a", locale)
-        val hour: DateTimeFormatter = formatter(if (twentyFourHour) "HH" else "h a", locale)
+        val time: DateTimeFormatter = formatter(timePattern, locale)
+        val hour: DateTimeFormatter = formatter(hourPattern + dayPeriod, locale)
         val weekdayDate: DateTimeFormatter =
             formatter(if (german) "EEE, d. MMMM" else "EEE, MMMM d", locale)
         val longWeekdayDate: DateTimeFormatter =
@@ -298,7 +294,7 @@ object WeatherFormatter {
             formatter(if (german) "EEEE, d. MMMM yyyy" else "EEEE, MMMM d, yyyy", locale)
         val dateTime: DateTimeFormatter = formatter(
             (if (german) "EEEE, d. MMMM yyyy, " else "EEEE, MMMM d, yyyy, ") +
-                (if (twentyFourHour) "HH:mm" else "h:mm a"),
+                timePattern,
             locale,
         )
 
@@ -324,41 +320,5 @@ object WeatherFormatter {
 
         private fun formatter(pattern: String, locale: Locale): DateTimeFormatter =
             DateTimeFormatter.ofPattern(pattern, locale)
-
-        /**
-         * Asks the platform how this locale tells the afternoon: an English 15:00 comes back with a
-         * marker ("3:00 PM"), a German one without ("15:00").
-         */
-        private fun prefersTwentyFourHour(locale: Locale): Boolean =
-            DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT)
-                .withLocale(locale)
-                .format(LocalTime.of(15, 0))
-                .none { character -> character.isLetter() }
-
-        /**
-         * The clock the locale was told to use, read from the unicode extension of its language tag
-         * ("de-u-hu-h12" asks for a 12-hour clock; "hu" is how the CLDR hour-cycle keyword is written
-         * in a tag). It is read here, from the tag, rather than left to locale data, because then the
-         * clock is the same on a phone, in a unit test and on a build server.
-         */
-        private fun requestedHourCycle(locale: Locale): String? {
-            val extension = locale.getExtension(LOCALE_EXTENSION_KEY) ?: return null
-            val parts = extension.split('-')
-            var index = 0
-            while (index + 1 < parts.size) {
-                if (parts[index] == HOUR_CYCLE_KEYWORD) return parts[index + 1]
-                index += 2
-            }
-            return null
-        }
-
-        private companion object {
-            /** `u` introduces the unicode locale extension of a language tag. */
-            const val LOCALE_EXTENSION_KEY = 'u'
-            const val HOUR_CYCLE_KEYWORD = "hu"
-            const val HOUR_CYCLE_TWELVE = "h12"
-            const val HOUR_CYCLE_TWENTY_FOUR = "h23"
-            const val HOUR_CYCLE_TWENTY_FOUR_ALT = "h24"
-        }
     }
 }

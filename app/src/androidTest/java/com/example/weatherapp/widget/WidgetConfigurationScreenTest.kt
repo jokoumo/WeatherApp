@@ -1,5 +1,6 @@
 package com.example.weatherapp.widget
 
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -16,6 +17,7 @@ import com.example.weatherapp.domain.model.SavedLocation
 import com.example.weatherapp.testing.setContentInGerman
 import com.example.weatherapp.testing.testContext
 import com.example.weatherapp.ui.SearchUiState
+import com.example.weatherapp.ui.localization.AppLanguageScope
 import com.example.weatherapp.ui.theme.WeatherAppTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -161,6 +163,43 @@ class WidgetConfigurationScreenTest {
         composeRule.onNodeWithText(saveLabel).performClick()
 
         assertEquals(1, saveRequests)
+    }
+
+    @Test
+    fun changingLanguageKeepsFixedLocationAndActiveSearch() {
+        val language = mutableStateOf(AppLanguage.GERMAN)
+        val state = WidgetConfigurationUiState(
+            mode = WidgetLocationMode.FIXED,
+            fixedLocation = hamburg,
+            search = SearchUiState(query = "Tok", results = listOf(tokyo)),
+        )
+        composeRule.setContent {
+            AppLanguageScope(language.value) {
+                WeatherAppTheme {
+                    WidgetConfigurationScreen(
+                        state = state,
+                        onBack = { backRequests++ },
+                        onModeSelected = {},
+                        onQueryChange = {},
+                        onLocationPicked = {},
+                        onSave = { saveRequests++ },
+                    )
+                }
+            }
+        }
+        composeRule.onNodeWithText(saveLabel).assertIsEnabled()
+        composeRule.runOnIdle { language.value = AppLanguage.ENGLISH }
+
+        val english = testContext(AppLanguage.ENGLISH)
+        composeRule.onNodeWithText(english.getString(R.string.widget_configure_title)).assertIsDisplayed()
+        composeRule.onNodeWithText(english.getString(R.string.widget_configure_fixed_selected, hamburg.name))
+            .assertIsDisplayed()
+        composeRule.onNodeWithText(state.search.query).assertIsDisplayed()
+        composeRule.onNodeWithText(tokyo.name).performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText(english.getString(R.string.action_save)).assertIsEnabled().performClick()
+        composeRule.onNodeWithText(english.getString(R.string.action_cancel)).performClick()
+        assertEquals(1, saveRequests)
+        assertEquals(1, backRequests)
     }
 
     @Test
